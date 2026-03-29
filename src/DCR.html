@@ -38,8 +38,10 @@
     // --- INITIALIZATION ---
     React.useEffect(() => {
       google.script.run.withSuccessHandler((data) => {
-        setDoctors(data || []);
-        getGPS(data || []);
+        // CLEAN DATA: Tanggalin ang mga empty rows mula sa Google Sheets
+        const cleanData = (data || []).filter(d => d.Full_Name && d.Doctor_Id);
+        setDoctors(cleanData);
+        getGPS(cleanData);
       }).getData('Master_List_Doctors');
     }, [searchRadius]);
 
@@ -140,7 +142,7 @@
       }
     };
 
-    // --- REFINED SMART SEARCH LOGIC (FIX FOR SOPHIA HAILEY ISSUE) ---
+    // --- REFINED SQL-LIKE SEARCH LOGIC ---
     const filteredDoctors = (doctors || []).filter(doc => {
       const search = searchTerm.toLowerCase().trim();
       if (!search || search.length < 2) return false;
@@ -148,30 +150,20 @@
       const fullName = (doc.Full_Name || '').toLowerCase();
       const clinicName = (doc.Clinic_Name || '').toLowerCase();
       
-      // Strict matching: dapat kasama ang search term sa pangalan o clinic
-      return fullName.includes(search) || clinicName.includes(search);
+      // STRICT FILTER: SQL LIKE %search%
+      return fullName.indexOf(search) !== -1 || clinicName.indexOf(search) !== -1;
     })
     .sort((a, b) => {
       const search = searchTerm.toLowerCase().trim();
       const aName = (a.Full_Name || '').toLowerCase();
       const bName = (b.Full_Name || '').toLowerCase();
-      const aClinic = (a.Clinic_Name || '').toLowerCase();
-      const bClinic = (b.Clinic_Name || '').toLowerCase();
       
-      // Helper to calculate score
-      const getScore = (name, clinic, term) => {
-        if (name === term) return 100; // Exact Name Match
-        if (name.startsWith(term)) return 90; // Name Starts With
-        if (clinic.startsWith(term)) return 80; // Clinic Starts With
-        if (name.includes(term)) return 50; // Name Contains
-        return 0;
-      };
-
-      const scoreA = getScore(aName, aClinic, search);
-      const scoreB = getScore(bName, bClinic, search);
+      const aStarts = aName.startsWith(search);
+      const bStarts = bName.startsWith(search);
+      if (aStarts && !bStarts) return -1;
+      if (!aStarts && bStarts) return 1;
       
-      if (scoreA !== scoreB) return scoreB - scoreA; // Higher score first
-      return aName.localeCompare(bName); // Then Alphabetical
+      return aName.localeCompare(bName);
     });
 
     // --- UI RENDERING ---
@@ -201,7 +193,7 @@
               </div>
               <input 
                 type="text"
-                placeholder="Search Sophia, Henry, etc..."
+                placeholder="Search name or clinic..."
                 className="w-full p-1 text-sm bg-transparent border-b-2 border-gray-100 outline-none focus:border-blue-500 transition-colors"
                 value={searchTerm}
                 onChange={(e) => {setSearchTerm(e.target.value); setShowResults(true); setSelectedDoc(null);}}
@@ -223,9 +215,9 @@
               <div className="bg-blue-50 p-4 rounded-3xl border border-blue-100 animate-in fade-in slide-in-from-top-2">
                 <p className="text-[9px] font-black text-blue-500 uppercase mb-2">✨ Suggested Nearby</p>
                 <div className="flex flex-wrap gap-2">
-                  {nearbyDocs.map(doc => (
+                  {nearbyDocs.map((doc, idx) => (
                     <button 
-                      key={doc.Doctor_Id} 
+                      key={doc.Doctor_Id || `nearby-${idx}`} 
                       type="button" 
                       onClick={() => {setSelectedDoc(doc); setSearchTerm(doc.Full_Name); setShowResults(false);}}
                       className="bg-white px-3 py-2 rounded-2xl shadow-sm border border-blue-100 text-left active:scale-95 transition-transform"
@@ -242,15 +234,15 @@
             {showResults && searchTerm.length >= 2 && (
               <div className="absolute left-6 right-6 mt-1 bg-white rounded-3xl shadow-2xl border border-gray-100 z-50 max-h-60 overflow-y-auto">
                 {filteredDoctors.length > 0 ? (
-                  filteredDoctors.map(doc => (
-                    <button key={doc.Doctor_Id} type="button" onClick={() => {setSelectedDoc(doc); setSearchTerm(doc.Full_Name); setShowResults(false);}} className="w-full text-left p-4 hover:bg-blue-50 border-b border-gray-50 last:border-0">
+                  filteredDoctors.map((doc, idx) => (
+                    <button key={doc.Doctor_Id || `res-${idx}`} type="button" onClick={() => {setSelectedDoc(doc); setSearchTerm(doc.Full_Name); setShowResults(false);}} className="w-full text-left p-4 hover:bg-blue-50 border-b border-gray-50 last:border-0">
                       <p className="text-sm font-bold text-gray-800">{doc.Full_Name}</p>
                       <p className="text-[10px] text-gray-500 uppercase">{doc.Clinic_Name} • {doc.Address}</p>
                     </button>
                   ))
                 ) : (
                   <div className="p-4 text-center">
-                    <p className="text-xs text-gray-400 italic">Walang katugmang record...</p>
+                    <p className="text-xs text-gray-400 italic">No matches for "{searchTerm}"</p>
                   </div>
                 )}
                 <button type="button" onClick={() => {setSelectedDoc('NEW_DOCTOR'); setNewDocData({...newDocData, Full_Name: searchTerm}); setShowResults(false);}} className="w-full text-left p-4 bg-blue-600 text-white font-bold text-sm">+ Add "{searchTerm}" as New Dentist</button>
