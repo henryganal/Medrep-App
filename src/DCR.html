@@ -12,7 +12,7 @@
     const [showResults, setShowResults] = React.useState(false);
     const [gps, setGps] = React.useState('Pending...');
     const [nearbyDocs, setNearbyDocs] = React.useState([]);
-    const [searchRadius, setSearchRadius] = React.useState(0.005); // Default: ~500m (0.001 approx 100m)
+    const [searchRadius, setSearchRadius] = React.useState(0.005); 
     
     // Visit Details State
     const [dcrDetails, setDcrDetails] = React.useState({
@@ -41,10 +41,9 @@
         setDoctors(data || []);
         getGPS(data || []);
       }).getData('Master_List_Doctors');
-    }, [searchRadius]); // I-re-run ang GPS suggestion kung magbago ang radius
+    }, [searchRadius]);
 
     // --- HELPER FUNCTIONS ---
-
     const getGPS = (currentDoctors) => {
       if (navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(
@@ -70,14 +69,13 @@
         return dist < searchRadius; 
       })
       .sort((a, b) => {
-         // Sort by distance (optional but good)
          const [aLat, aLng] = a.GPS_Location.split(',').map(Number);
          const [bLat, bLng] = b.GPS_Location.split(',').map(Number);
          const distA = Math.sqrt(Math.pow(aLat - lat, 2) + Math.pow(aLng - lng, 2));
          const distB = Math.sqrt(Math.pow(bLat - lat, 2) + Math.pow(bLng - lng, 2));
          return distA - distB;
       })
-      .slice(0, 5); // Hanggang 5 suggestions
+      .slice(0, 5);
       
       setNearbyDocs(nearby);
     };
@@ -93,6 +91,10 @@
     // --- FORM SUBMISSION ---
     const handleSubmit = (e) => {
       e.preventDefault();
+      if (!selectedDoc && selectedDoc !== 'NEW_DOCTOR') {
+         alert('Mangyaring pumili muna ng Dentist.');
+         return;
+      }
       setLoading(true);
 
       const finishSubmission = (docId, docName, docSpec, docClinic) => {
@@ -138,35 +140,38 @@
       }
     };
 
-    // --- SMART SEARCH LOGIC ---
+    // --- REFINED SMART SEARCH LOGIC (FIX FOR SOPHIA HAILEY ISSUE) ---
     const filteredDoctors = (doctors || []).filter(doc => {
       const search = searchTerm.toLowerCase().trim();
-      if (!search || search.length < 2) return false; // Require at least 2 chars to filter
+      if (!search || search.length < 2) return false;
       
       const fullName = (doc.Full_Name || '').toLowerCase();
       const clinicName = (doc.Clinic_Name || '').toLowerCase();
-      const address = (doc.Address || '').toLowerCase();
       
-      return fullName.includes(search) || clinicName.includes(search) || address.includes(search);
+      // Strict matching: dapat kasama ang search term sa pangalan o clinic
+      return fullName.includes(search) || clinicName.includes(search);
     })
     .sort((a, b) => {
       const search = searchTerm.toLowerCase().trim();
       const aName = (a.Full_Name || '').toLowerCase();
       const bName = (b.Full_Name || '').toLowerCase();
+      const aClinic = (a.Clinic_Name || '').toLowerCase();
+      const bClinic = (b.Clinic_Name || '').toLowerCase();
       
-      // PRIORITY 1: Starts with search term
-      const aStarts = aName.startsWith(search);
-      const bStarts = bName.startsWith(search);
-      if (aStarts && !bStarts) return -1;
-      if (!aStarts && bStarts) return 1;
+      // Helper to calculate score
+      const getScore = (name, clinic, term) => {
+        if (name === term) return 100; // Exact Name Match
+        if (name.startsWith(term)) return 90; // Name Starts With
+        if (clinic.startsWith(term)) return 80; // Clinic Starts With
+        if (name.includes(term)) return 50; // Name Contains
+        return 0;
+      };
+
+      const scoreA = getScore(aName, aClinic, search);
+      const scoreB = getScore(bName, bClinic, search);
       
-      // PRIORITY 2: Clinic name starts with search term
-      const aClinicStarts = (a.Clinic_Name || '').toLowerCase().startsWith(search);
-      const bClinicStarts = (b.Clinic_Name || '').toLowerCase().startsWith(search);
-      if (aClinicStarts && !bClinicStarts) return -1;
-      if (!aClinicStarts && bClinicStarts) return 1;
-      
-      return aName.localeCompare(bName);
+      if (scoreA !== scoreB) return scoreB - scoreA; // Higher score first
+      return aName.localeCompare(bName); // Then Alphabetical
     });
 
     // --- UI RENDERING ---
@@ -179,7 +184,7 @@
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 pb-28">
-          {/* SECTION 1: SMART SEARCH & GPS RADIUS */}
+          {/* SECTION 1: SEARCH DENTIST */}
           <div className="space-y-3">
             <div className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100">
               <div className="flex justify-between items-center mb-2">
@@ -196,7 +201,7 @@
               </div>
               <input 
                 type="text"
-                placeholder="Type Name or Clinic..."
+                placeholder="Search Sophia, Henry, etc..."
                 className="w-full p-1 text-sm bg-transparent border-b-2 border-gray-100 outline-none focus:border-blue-500 transition-colors"
                 value={searchTerm}
                 onChange={(e) => {setSearchTerm(e.target.value); setShowResults(true); setSelectedDoc(null);}}
@@ -207,8 +212,8 @@
                   <span className="text-[10px] text-gray-400 font-bold uppercase">📍 GPS:</span>
                   <span className="text-[10px] font-mono text-blue-500">{gps}</span>
                 </div>
-                {searchTerm.length > 0 && (
-                  <button type="button" onClick={() => {setSearchTerm(''); setShowResults(false);}} className="text-[10px] text-red-400 font-bold uppercase">Clear</button>
+                {(searchTerm.length > 0 || selectedDoc) && (
+                  <button type="button" onClick={() => {setSearchTerm(''); setShowResults(false); setSelectedDoc(null);}} className="text-[10px] text-red-400 font-bold uppercase">Clear</button>
                 )}
               </div>
             </div>
@@ -216,13 +221,13 @@
             {/* GPS Suggestions */}
             {nearbyDocs.length > 0 && !selectedDoc && (
               <div className="bg-blue-50 p-4 rounded-3xl border border-blue-100 animate-in fade-in slide-in-from-top-2">
-                <p className="text-[9px] font-black text-blue-500 uppercase mb-2">✨ Suggested Nearby (Within {(searchRadius * 100).toFixed(0)}0m)</p>
+                <p className="text-[9px] font-black text-blue-500 uppercase mb-2">✨ Suggested Nearby</p>
                 <div className="flex flex-wrap gap-2">
                   {nearbyDocs.map(doc => (
                     <button 
                       key={doc.Doctor_Id} 
                       type="button" 
-                      onClick={() => {setSelectedDoc(doc); setSearchTerm(doc.Full_Name); setNearbyDocs([]);}}
+                      onClick={() => {setSelectedDoc(doc); setSearchTerm(doc.Full_Name); setShowResults(false);}}
                       className="bg-white px-3 py-2 rounded-2xl shadow-sm border border-blue-100 text-left active:scale-95 transition-transform"
                     >
                       <p className="text-[11px] font-bold text-gray-800 leading-none">{doc.Full_Name}</p>
@@ -245,7 +250,7 @@
                   ))
                 ) : (
                   <div className="p-4 text-center">
-                    <p className="text-xs text-gray-400 italic">No exact matches found...</p>
+                    <p className="text-xs text-gray-400 italic">Walang katugmang record...</p>
                   </div>
                 )}
                 <button type="button" onClick={() => {setSelectedDoc('NEW_DOCTOR'); setNewDocData({...newDocData, Full_Name: searchTerm}); setShowResults(false);}} className="w-full text-left p-4 bg-blue-600 text-white font-bold text-sm">+ Add "{searchTerm}" as New Dentist</button>
