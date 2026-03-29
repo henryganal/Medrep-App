@@ -1,0 +1,2 @@
+# Allow everything in src to be pushed
+# Clasp will ignore node_modules automatically

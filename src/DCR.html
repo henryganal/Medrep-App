@@ -1,0 +1,346 @@
+<script type="text/babel">
+  /**
+   * REVISED DCR FORM COMPONENT
+   * Main Component para sa Daily Call Report (DCR)
+   */
+  function DCRForm({ onBack }) {
+    // --- STATE MANAGEMENT ---
+    const [loading, setLoading] = React.useState(false);
+    const [doctors, setDoctors] = React.useState([]);
+    const [searchTerm, setSearchTerm] = React.useState('');
+    const [selectedDoc, setSelectedDoc] = React.useState(null);
+    const [showResults, setShowResults] = React.useState(false);
+    const [gps, setGps] = React.useState('Pending...');
+    const [nearbyDocs, setNearbyDocs] = React.useState([]);
+    const [searchRadius, setSearchRadius] = React.useState(0.005); // Default: ~500m (0.001 approx 100m)
+    
+    // Visit Details State
+    const [dcrDetails, setDcrDetails] = React.useState({
+      Product_Samples: '',
+      QTY: 0,
+      Visit_Type: 'Promote'
+    });
+
+    // Multiple Transport Entries (WER)
+    const [transportList, setTransportList] = React.useState([
+      { id: Date.now(), mode: 'TRIKE', amount: 0 }
+    ]);
+
+    // New Doctor Form State
+    const [newDocData, setNewDocData] = React.useState({
+      Full_Name: '',
+      Specialization: 'General Dentist',
+      Clinic_Name: '',
+      Contact_no: '',
+      Address: ''
+    });
+
+    // --- INITIALIZATION ---
+    React.useEffect(() => {
+      google.script.run.withSuccessHandler((data) => {
+        setDoctors(data || []);
+        getGPS(data || []);
+      }).getData('Master_List_Doctors');
+    }, [searchRadius]); // I-re-run ang GPS suggestion kung magbago ang radius
+
+    // --- HELPER FUNCTIONS ---
+
+    const getGPS = (currentDoctors) => {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const coords = `${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}`;
+            setGps(coords);
+            findNearbyDoctors(pos.coords.latitude, pos.coords.longitude, currentDoctors || doctors);
+          },
+          (err) => setGps('Location Denied'),
+          { enableHighAccuracy: true }
+        );
+      }
+    };
+
+    const findNearbyDoctors = (lat, lng, doctorList) => {
+      if (!doctorList || !doctorList.length) return;
+      
+      const nearby = doctorList.filter(d => {
+        if (!d.GPS_Location || d.GPS_Location === 'Pending...' || d.GPS_Location === 'Location Denied') return false;
+        const [dLat, dLng] = d.GPS_Location.split(',').map(Number);
+        if (isNaN(dLat) || isNaN(dLng)) return false;
+        const dist = Math.sqrt(Math.pow(dLat - lat, 2) + Math.pow(dLng - lng, 2));
+        return dist < searchRadius; 
+      })
+      .sort((a, b) => {
+         // Sort by distance (optional but good)
+         const [aLat, aLng] = a.GPS_Location.split(',').map(Number);
+         const [bLat, bLng] = b.GPS_Location.split(',').map(Number);
+         const distA = Math.sqrt(Math.pow(aLat - lat, 2) + Math.pow(aLng - lng, 2));
+         const distB = Math.sqrt(Math.pow(bLat - lat, 2) + Math.pow(bLng - lng, 2));
+         return distA - distB;
+      })
+      .slice(0, 5); // Hanggang 5 suggestions
+      
+      setNearbyDocs(nearby);
+    };
+
+    const handleAddTransport = () => {
+      setTransportList([...transportList, { id: Date.now(), mode: 'TRIKE', amount: 0 }]);
+    };
+
+    const updateTransport = (id, field, value) => {
+      setTransportList(transportList.map(t => t.id === id ? {...t, [field]: value} : t));
+    };
+
+    // --- FORM SUBMISSION ---
+    const handleSubmit = (e) => {
+      e.preventDefault();
+      setLoading(true);
+
+      const finishSubmission = (docId, docName, docSpec, docClinic) => {
+        const dcrPayload = {
+          id: 'DCR-' + Date.now(),
+          Doctor_Id: docId,
+          Doctors_Name: docName,
+          Specialty: docSpec,
+          Visit_Type: dcrDetails.Visit_Type,
+          Signature: 'SIGNED',
+          Product_Samples: dcrDetails.Product_Samples,
+          QTY: dcrDetails.QTY,
+          Date: new Date().toISOString().split('T')[0],
+          Time_Stamp: new Date().toLocaleString(),
+          GPS_Location: gps,
+          Status: 'Completed',
+          Device_Id: 'MOBILE-APP',
+          Entry_Id: 'E-' + Math.floor(Math.random() * 100000)
+        };
+
+        const werEntries = transportList.map(t => ({
+          Wer_Id: 'TRP-' + Date.now() + '-' + t.id,
+          Date: dcrPayload.Date,
+          To: docClinic,
+          From: 'Last Location',
+          Mode_Of_Transpo: t.mode,
+          Amount: t.amount
+        }));
+
+        google.script.run.withSuccessHandler(() => {
+          alert('Report Submitted Successfully! 🚀');
+          setLoading(false);
+          onBack();
+        }).processDcrAndWer(dcrPayload, werEntries);
+      };
+
+      if (selectedDoc === 'NEW_DOCTOR') {
+        google.script.run.withSuccessHandler((newDoc) => {
+          finishSubmission(newDoc.Doctor_Id, newDoc.Full_Name, newDoc.Specialization, newDoc.Clinic_Name);
+        }).saveDoctor({...newDocData, GPS_Location: gps});
+      } else {
+        finishSubmission(selectedDoc.Doctor_Id, selectedDoc.Full_Name, selectedDoc.Specialization, selectedDoc.Clinic_Name);
+      }
+    };
+
+    // --- SMART SEARCH LOGIC ---
+    const filteredDoctors = (doctors || []).filter(doc => {
+      const search = searchTerm.toLowerCase().trim();
+      if (!search || search.length < 2) return false; // Require at least 2 chars to filter
+      
+      const fullName = (doc.Full_Name || '').toLowerCase();
+      const clinicName = (doc.Clinic_Name || '').toLowerCase();
+      const address = (doc.Address || '').toLowerCase();
+      
+      return fullName.includes(search) || clinicName.includes(search) || address.includes(search);
+    })
+    .sort((a, b) => {
+      const search = searchTerm.toLowerCase().trim();
+      const aName = (a.Full_Name || '').toLowerCase();
+      const bName = (b.Full_Name || '').toLowerCase();
+      
+      // PRIORITY 1: Starts with search term
+      const aStarts = aName.startsWith(search);
+      const bStarts = bName.startsWith(search);
+      if (aStarts && !bStarts) return -1;
+      if (!aStarts && bStarts) return 1;
+      
+      // PRIORITY 2: Clinic name starts with search term
+      const aClinicStarts = (a.Clinic_Name || '').toLowerCase().startsWith(search);
+      const bClinicStarts = (b.Clinic_Name || '').toLowerCase().startsWith(search);
+      if (aClinicStarts && !bClinicStarts) return -1;
+      if (!aClinicStarts && bClinicStarts) return 1;
+      
+      return aName.localeCompare(bName);
+    });
+
+    // --- UI RENDERING ---
+    return (
+      <div className="p-6 bg-gray-50 min-h-screen font-sans text-gray-800">
+        {/* Header */}
+        <div className="flex items-center gap-3 mb-6">
+          <button onClick={onBack} className="w-10 h-10 flex items-center justify-center bg-white rounded-full shadow-md text-blue-700 active:scale-90 transition-all">←</button>
+          <h2 className="text-xl font-bold tracking-tight">Daily Call Report</h2>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4 pb-28">
+          {/* SECTION 1: SMART SEARCH & GPS RADIUS */}
+          <div className="space-y-3">
+            <div className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100">
+              <div className="flex justify-between items-center mb-2">
+                 <label className="block text-[10px] font-black text-blue-600 uppercase tracking-widest">Target Dentist</label>
+                 <select 
+                    className="text-[9px] bg-blue-50 text-blue-700 px-2 py-1 rounded-full font-bold border-none outline-none"
+                    value={searchRadius}
+                    onChange={(e) => setSearchRadius(parseFloat(e.target.value))}
+                 >
+                    <option value={0.005}>Range: 500m</option>
+                    <option value={0.01}>Range: 1km</option>
+                    <option value={0.05}>Range: 5km</option>
+                 </select>
+              </div>
+              <input 
+                type="text"
+                placeholder="Type Name or Clinic..."
+                className="w-full p-1 text-sm bg-transparent border-b-2 border-gray-100 outline-none focus:border-blue-500 transition-colors"
+                value={searchTerm}
+                onChange={(e) => {setSearchTerm(e.target.value); setShowResults(true); setSelectedDoc(null);}}
+                onFocus={() => setShowResults(true)}
+              />
+              <div className="mt-2 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] text-gray-400 font-bold uppercase">📍 GPS:</span>
+                  <span className="text-[10px] font-mono text-blue-500">{gps}</span>
+                </div>
+                {searchTerm.length > 0 && (
+                  <button type="button" onClick={() => {setSearchTerm(''); setShowResults(false);}} className="text-[10px] text-red-400 font-bold uppercase">Clear</button>
+                )}
+              </div>
+            </div>
+
+            {/* GPS Suggestions */}
+            {nearbyDocs.length > 0 && !selectedDoc && (
+              <div className="bg-blue-50 p-4 rounded-3xl border border-blue-100 animate-in fade-in slide-in-from-top-2">
+                <p className="text-[9px] font-black text-blue-500 uppercase mb-2">✨ Suggested Nearby (Within {(searchRadius * 100).toFixed(0)}0m)</p>
+                <div className="flex flex-wrap gap-2">
+                  {nearbyDocs.map(doc => (
+                    <button 
+                      key={doc.Doctor_Id} 
+                      type="button" 
+                      onClick={() => {setSelectedDoc(doc); setSearchTerm(doc.Full_Name); setNearbyDocs([]);}}
+                      className="bg-white px-3 py-2 rounded-2xl shadow-sm border border-blue-100 text-left active:scale-95 transition-transform"
+                    >
+                      <p className="text-[11px] font-bold text-gray-800 leading-none">{doc.Full_Name}</p>
+                      <p className="text-[8px] text-blue-400 uppercase mt-1">{doc.Clinic_Name || 'Clinic'}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Search Results Dropdown */}
+            {showResults && searchTerm.length >= 2 && (
+              <div className="absolute left-6 right-6 mt-1 bg-white rounded-3xl shadow-2xl border border-gray-100 z-50 max-h-60 overflow-y-auto">
+                {filteredDoctors.length > 0 ? (
+                  filteredDoctors.map(doc => (
+                    <button key={doc.Doctor_Id} type="button" onClick={() => {setSelectedDoc(doc); setSearchTerm(doc.Full_Name); setShowResults(false);}} className="w-full text-left p-4 hover:bg-blue-50 border-b border-gray-50 last:border-0">
+                      <p className="text-sm font-bold text-gray-800">{doc.Full_Name}</p>
+                      <p className="text-[10px] text-gray-500 uppercase">{doc.Clinic_Name} • {doc.Address}</p>
+                    </button>
+                  ))
+                ) : (
+                  <div className="p-4 text-center">
+                    <p className="text-xs text-gray-400 italic">No exact matches found...</p>
+                  </div>
+                )}
+                <button type="button" onClick={() => {setSelectedDoc('NEW_DOCTOR'); setNewDocData({...newDocData, Full_Name: searchTerm}); setShowResults(false);}} className="w-full text-left p-4 bg-blue-600 text-white font-bold text-sm">+ Add "{searchTerm}" as New Dentist</button>
+              </div>
+            )}
+          </div>
+
+          {/* SECTION 2: NEW DOCTOR FORM */}
+          {selectedDoc === 'NEW_DOCTOR' && (
+            <div className="bg-yellow-50 p-5 rounded-3xl border-2 border-yellow-200 space-y-3 animate-in slide-in-from-top-4">
+              <p className="text-[10px] font-black text-yellow-700 uppercase tracking-widest">Registering New Dentist</p>
+              <input type="text" placeholder="Full Name" className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Full_Name} onChange={(e) => setNewDocData({...newDocData, Full_Name: e.target.value})} required />
+              <input type="text" placeholder="Clinic Name" className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Clinic_Name} onChange={(e) => setNewDocData({...newDocData, Clinic_Name: e.target.value})} required />
+              <input type="text" placeholder="Address" className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Address} onChange={(e) => setNewDocData({...newDocData, Address: e.target.value})} required />
+              <input type="tel" placeholder="Contact No." className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Contact_no} onChange={(e) => setNewDocData({...newDocData, Contact_no: e.target.value})} required />
+              <select className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Specialization} onChange={(e) => setNewDocData({...newDocData, Specialization: e.target.value})}>
+                <option value="General Dentist">General Dentist</option>
+                <option value="Orthodontist">Orthodontist</option>
+                <option value="Oral Surgeon">Oral Surgeon</option>
+              </select>
+            </div>
+          )}
+
+          {/* SECTION 3: VISIT ACTIVITY */}
+          <div className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100 space-y-4">
+            <div className="flex items-center justify-between">
+              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Visit Details</label>
+              <div className="flex gap-2">
+                <span className={`px-3 py-1 rounded-full text-[10px] font-bold ${dcrDetails.Visit_Type === 'Promote' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500'}`} onClick={() => setDcrDetails({...dcrDetails, Visit_Type: 'Promote'})}>PROMOTE</span>
+                <span className={`px-3 py-1 rounded-full text-[10px] font-bold ${dcrDetails.Visit_Type === 'Deliver' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`} onClick={() => setDcrDetails({...dcrDetails, Visit_Type: 'Deliver'})}>DELIVER</span>
+              </div>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+               <div>
+                  <label className="block text-[8px] font-bold text-gray-400 mb-1">VISIT TYPE</label>
+                  <select className="w-full p-1 text-xs border-b border-gray-100 outline-none" value={dcrDetails.Visit_Type} onChange={(e) => setDcrDetails({...dcrDetails, Visit_Type: e.target.value})}>
+                    <option value="Promote">Promote</option>
+                    <option value="Deliver">Deliver</option>
+                    <option value="Check Stocks">Check Stocks</option>
+                    <option value="Re-order">Re-order</option>
+                  </select>
+               </div>
+               <div>
+                  <label className="block text-[8px] font-bold text-gray-400 mb-1">SAMPLES GIVEN</label>
+                  <input type="text" placeholder="Product" className="w-full p-1 text-xs border-b border-gray-100 outline-none" value={dcrDetails.Product_Samples} onChange={(e) => setDcrDetails({...dcrDetails, Product_Samples: e.target.value})} />
+               </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-2">
+              <span className="text-xs font-bold text-gray-600">Quantity</span>
+              <div className="flex items-center gap-4">
+                <button type="button" onClick={() => setDcrDetails({...dcrDetails, QTY: Math.max(0, dcrDetails.QTY - 1)})} className="w-8 h-8 rounded-full bg-gray-100 font-bold active:scale-90">-</button>
+                <span className="font-bold text-lg">{dcrDetails.QTY}</span>
+                <button type="button" onClick={() => setDcrDetails({...dcrDetails, QTY: dcrDetails.QTY + 1})} className="w-8 h-8 rounded-full bg-gray-100 font-bold active:scale-90">+</button>
+              </div>
+            </div>
+          </div>
+
+          {/* SECTION 4: MULTIPLE TRANSPORTATION */}
+          <div className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100 space-y-4">
+            <div className="flex items-center justify-between">
+              <label className="text-[10px] font-black text-orange-400 uppercase tracking-widest">Transport (WER)</label>
+              <button type="button" onClick={handleAddTransport} className="text-[10px] font-bold text-blue-600">+ ADD LEG</button>
+            </div>
+            
+            {transportList.map((t, index) => (
+              <div key={t.id} className="grid grid-cols-12 gap-2 items-end border-b border-gray-50 pb-3 last:border-0">
+                <div className="col-span-1 text-[10px] font-bold text-gray-300">{index + 1}</div>
+                <div className="col-span-6">
+                   <select className="w-full p-1 text-xs bg-transparent border-b border-gray-100 outline-none" value={t.mode} onChange={(e) => updateTransport(t.id, 'mode', e.target.value)}>
+                    <option value="TRIKE">TRIKE</option>
+                    <option value="JEEP">JEEP</option>
+                    <option value="BUS">BUS</option>
+                    <option value="MOTOR">MOTOR</option>
+                    <option value="TAXI/GRAB">GRAB</option>
+                   </select>
+                </div>
+                <div className="col-span-4">
+                   <input type="number" placeholder="₱" className="w-full p-1 text-xs font-bold border-b border-gray-100 outline-none text-orange-600" value={t.amount} onChange={(e) => updateTransport(t.id, 'amount', parseFloat(e.target.value) || 0)} />
+                </div>
+                {transportList.length > 1 && (
+                  <button type="button" onClick={() => setTransportList(transportList.filter(item => item.id !== t.id))} className="col-span-1 text-red-300 text-xs">×</button>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="fixed bottom-6 left-0 right-0 px-6">
+            <button type="submit" disabled={loading || (!selectedDoc && searchTerm.length === 0)} className={`w-full p-4 rounded-3xl text-white font-bold shadow-xl transition-all ${loading ? 'bg-gray-400' : 'bg-blue-700 active:scale-95'}`}>
+              {loading ? 'SYNCING DATA...' : 'FINISH CALL & LOG TRANSPORT'}
+            </button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+</script>

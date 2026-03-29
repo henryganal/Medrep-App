@@ -1,0 +1,20 @@
+notes lang ito
+
+1. Doctor Discovery & Identification
+Smart Searching: Pwedeng mag-search by Doctor Name o Clinic Name.
+GPS Suggestion: May kakayahan ang system na kuhanin ang live coordinates at mag-suggest ng pinakamalapit na doctor base sa distansya mula sa Master_List_Doctors.
+On-the-fly Registration: Kung wala sa listahan ang doctor, pwedeng mag-add agad (New Doctor Entry) kasama ang Address, Contact No, at Clinic Name.
+2. Visit Data (The Report)
+Visit Types: Nakaplano ang pag-track ng activity: Deliver, Promote, Check Stocks, o Re-order.
+Samples Tracking: Input para sa Product_Samples at QTY (na default sa 0).
+Validation: May "Limit: 4 visits/month" rule para sa bawat doctor.
+Proof of Visit: Signature capture at Live GPS location timestamping.
+3. Integrated Travel Logistics (WER - Weekly Expense Report)
+Multi-leg Transport: Hindi lang isang biyahe; pwedeng mag-log ng maraming "legs" o "segments" (halimbawa: Trike then Jeep) bago i-finish ang call.
+Automatic Fare Suggestion: May logic para sa Minimum_Fare base sa Mode_Of_Transpo table.
+4. Backend Automation (DB.js logic)
+Unified Submission: Isang pindutan lang (processDcrAndWer), sinesave nito ang report sa Daily_Call_Report sheet at ang transport logs sa WER sheet.
+Auto-Update Master List: Kapag nag-submit, kusa nitong ina-update ang GPS_Location ng doctor sa Master List kung wala pa itong data.
+ID Generation: Gumagamit ng DOC-001 format para sa mga bagong records.
+Current Issues/Bugs (Para sa Refactor):
+Doctor_Id Bug: Nabanggit sa dcr.md na "nasira" ang Doctor_Id sa Daily_Call_Report sheet, kahit okay naman ito sa Master_List_Doctors. Isa ito sa mga dapat nating unahin sa refactor.
