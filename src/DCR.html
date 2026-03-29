@@ -26,19 +26,24 @@
       { id: Date.now(), mode: 'TRIKE', amount: 0 }
     ]);
 
-    // New Doctor Form State
+    // New Dentist Form State
     const [newDocData, setNewDocData] = React.useState({
       Full_Name: '',
-      Specialization: 'General Dentist',
-      Clinic_Name: '',
+      Address: 'Cabuyao, Laguna.', 
       Contact_no: '',
-      Address: ''
+      Specialization: 'General Dentist',
+      Contact_no2: '',
+      Social_Acc: '',
+      Clinic_Schedule: '',
+      Clinic_Name: '',
+      Dental_Chapter: '',
+      Chapter_Status: 'active',
+      Other_Chapter: ''
     });
 
     // --- INITIALIZATION ---
     React.useEffect(() => {
       google.script.run.withSuccessHandler((data) => {
-        // CLEAN DATA: Tanggalin ang mga empty rows mula sa Google Sheets
         const cleanData = (data || []).filter(d => d.Full_Name && d.Doctor_Id);
         setDoctors(cleanData);
         getGPS(cleanData);
@@ -142,7 +147,7 @@
       }
     };
 
-    // --- REFINED SQL-LIKE SEARCH LOGIC ---
+    // --- SQL-LIKE SEARCH LOGIC ---
     const filteredDoctors = (doctors || []).filter(doc => {
       const search = searchTerm.toLowerCase().trim();
       if (!search || search.length < 2) return false;
@@ -150,26 +155,22 @@
       const fullName = (doc.Full_Name || '').toLowerCase();
       const clinicName = (doc.Clinic_Name || '').toLowerCase();
       
-      // STRICT FILTER: SQL LIKE %search%
       return fullName.indexOf(search) !== -1 || clinicName.indexOf(search) !== -1;
     })
     .sort((a, b) => {
       const search = searchTerm.toLowerCase().trim();
       const aName = (a.Full_Name || '').toLowerCase();
       const bName = (b.Full_Name || '').toLowerCase();
-      
       const aStarts = aName.startsWith(search);
       const bStarts = bName.startsWith(search);
       if (aStarts && !bStarts) return -1;
       if (!aStarts && bStarts) return 1;
-      
       return aName.localeCompare(bName);
     });
 
     // --- UI RENDERING ---
     return (
       <div className="p-6 bg-gray-50 min-h-screen font-sans text-gray-800">
-        {/* Header */}
         <div className="flex items-center gap-3 mb-6">
           <button onClick={onBack} className="w-10 h-10 flex items-center justify-center bg-white rounded-full shadow-md text-blue-700 active:scale-90 transition-all">←</button>
           <h2 className="text-xl font-bold tracking-tight">Daily Call Report</h2>
@@ -181,24 +182,13 @@
             <div className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100">
               <div className="flex justify-between items-center mb-2">
                  <label className="block text-[10px] font-black text-blue-600 uppercase tracking-widest">Target Dentist</label>
-                 <select 
-                    className="text-[9px] bg-blue-50 text-blue-700 px-2 py-1 rounded-full font-bold border-none outline-none"
-                    value={searchRadius}
-                    onChange={(e) => setSearchRadius(parseFloat(e.target.value))}
-                 >
+                 <select className="text-[9px] bg-blue-50 text-blue-700 px-2 py-1 rounded-full font-bold border-none outline-none" value={searchRadius} onChange={(e) => setSearchRadius(parseFloat(e.target.value))}>
                     <option value={0.005}>Range: 500m</option>
                     <option value={0.01}>Range: 1km</option>
                     <option value={0.05}>Range: 5km</option>
                  </select>
               </div>
-              <input 
-                type="text"
-                placeholder="Search name or clinic..."
-                className="w-full p-1 text-sm bg-transparent border-b-2 border-gray-100 outline-none focus:border-blue-500 transition-colors"
-                value={searchTerm}
-                onChange={(e) => {setSearchTerm(e.target.value); setShowResults(true); setSelectedDoc(null);}}
-                onFocus={() => setShowResults(true)}
-              />
+              <input type="text" placeholder="Search name or clinic..." className="w-full p-1 text-sm bg-transparent border-b-2 border-gray-100 outline-none focus:border-blue-500 transition-colors" value={searchTerm} onChange={(e) => {setSearchTerm(e.target.value); setShowResults(true); setSelectedDoc(null);}} onFocus={() => setShowResults(true)} />
               <div className="mt-2 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="text-[10px] text-gray-400 font-bold uppercase">📍 GPS:</span>
@@ -210,18 +200,12 @@
               </div>
             </div>
 
-            {/* GPS Suggestions */}
             {nearbyDocs.length > 0 && !selectedDoc && (
               <div className="bg-blue-50 p-4 rounded-3xl border border-blue-100 animate-in fade-in slide-in-from-top-2">
                 <p className="text-[9px] font-black text-blue-500 uppercase mb-2">✨ Suggested Nearby</p>
                 <div className="flex flex-wrap gap-2">
                   {nearbyDocs.map((doc, idx) => (
-                    <button 
-                      key={doc.Doctor_Id || `nearby-${idx}`} 
-                      type="button" 
-                      onClick={() => {setSelectedDoc(doc); setSearchTerm(doc.Full_Name); setShowResults(false);}}
-                      className="bg-white px-3 py-2 rounded-2xl shadow-sm border border-blue-100 text-left active:scale-95 transition-transform"
-                    >
+                    <button key={doc.Doctor_Id || `nearby-${idx}`} type="button" onClick={() => {setSelectedDoc(doc); setSearchTerm(doc.Full_Name); setShowResults(false);}} className="bg-white px-3 py-2 rounded-2xl shadow-sm border border-blue-100 text-left active:scale-95 transition-transform">
                       <p className="text-[11px] font-bold text-gray-800 leading-none">{doc.Full_Name}</p>
                       <p className="text-[8px] text-blue-400 uppercase mt-1">{doc.Clinic_Name || 'Clinic'}</p>
                     </button>
@@ -230,7 +214,6 @@
               </div>
             )}
 
-            {/* Search Results Dropdown */}
             {showResults && searchTerm.length >= 2 && (
               <div className="absolute left-6 right-6 mt-1 bg-white rounded-3xl shadow-2xl border border-gray-100 z-50 max-h-60 overflow-y-auto">
                 {filteredDoctors.length > 0 ? (
@@ -250,19 +233,79 @@
             )}
           </div>
 
-          {/* SECTION 2: NEW DOCTOR FORM */}
+          {/* SECTION 2: NEW DENTIST FORM (FINALIZED REQUIRED FIELDS) */}
           {selectedDoc === 'NEW_DOCTOR' && (
-            <div className="bg-yellow-50 p-5 rounded-3xl border-2 border-yellow-200 space-y-3 animate-in slide-in-from-top-4">
+            <div className="bg-yellow-50 p-5 rounded-3xl border-2 border-yellow-200 space-y-3 animate-in slide-in-from-top-4 overflow-hidden">
               <p className="text-[10px] font-black text-yellow-700 uppercase tracking-widest">Registering New Dentist</p>
-              <input type="text" placeholder="Full Name" className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Full_Name} onChange={(e) => setNewDocData({...newDocData, Full_Name: e.target.value})} required />
-              <input type="text" placeholder="Clinic Name" className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Clinic_Name} onChange={(e) => setNewDocData({...newDocData, Clinic_Name: e.target.value})} required />
-              <input type="text" placeholder="Address" className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Address} onChange={(e) => setNewDocData({...newDocData, Address: e.target.value})} required />
-              <input type="tel" placeholder="Contact No." className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Contact_no} onChange={(e) => setNewDocData({...newDocData, Contact_no: e.target.value})} required />
-              <select className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Specialization} onChange={(e) => setNewDocData({...newDocData, Specialization: e.target.value})}>
-                <option value="General Dentist">General Dentist</option>
-                <option value="Orthodontist">Orthodontist</option>
-                <option value="Oral Surgeon">Oral Surgeon</option>
-              </select>
+              
+              <div className="grid grid-cols-1 gap-3">
+                {/* Full Name is Required */}
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-yellow-800">FULL NAME <span className="text-red-500">*</span></label>
+                  <input type="text" placeholder="Complete Name" className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Full_Name} onChange={(e) => setNewDocData({...newDocData, Full_Name: e.target.value})} required />
+                </div>
+                
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-yellow-800">ADDRESS <span className="text-red-500">*</span></label>
+                    <select className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Address} onChange={(e) => setNewDocData({...newDocData, Address: e.target.value})} required>
+                      <option value="Cabuyao, Laguna.">Cabuyao, Laguna.</option>
+                      <option value="Sta. Rosa, Laguna.">Sta. Rosa, Laguna.</option>
+                      <option value="San Pedro, Laguna.">San Pedro, Laguna.</option>
+                      <option value="Calamba, Laguna.">Calamba, Laguna.</option>
+                      <option value="Los banos, Laguna.">Los banos, Laguna.</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-yellow-800">SPECIALIZATION</label>
+                    <select className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Specialization} onChange={(e) => setNewDocData({...newDocData, Specialization: e.target.value})}>
+                      <option value="General Dentist">General Dentist</option>
+                      <option value="Orthodontist">Orthodontist</option>
+                      <option value="Oral Surgeon">Oral Surgeon</option>
+                      <option value="Periodontist">Periodontist</option>
+                      <option value="Endodontist">Endodontist</option>
+                      <option value="Pediatric Dentist">Pediatric Dentist</option>
+                      <option value="Prosthodontist">Prosthodontist</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-yellow-800">CLINIC NAME <span className="text-red-500">*</span></label>
+                  <input type="text" placeholder="Name of Clinic" className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Clinic_Name} onChange={(e) => setNewDocData({...newDocData, Clinic_Name: e.target.value})} required />
+                </div>
+                
+                <input type="text" placeholder="Clinic Schedule (e.g. Mon-Fri 9am-5pm)" className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Clinic_Schedule} onChange={(e) => setNewDocData({...newDocData, Clinic_Schedule: e.target.value})} />
+                
+                <div className="grid grid-cols-2 gap-2">
+                  <input type="tel" placeholder="Contact No. 1" className="p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Contact_no} onChange={(e) => setNewDocData({...newDocData, Contact_no: e.target.value})} />
+                  <input type="tel" placeholder="Contact No. 2" className="p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Contact_no2} onChange={(e) => setNewDocData({...newDocData, Contact_no2: e.target.value})} />
+                </div>
+                <input type="text" placeholder="Social Media / FB Link" className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Social_Acc} onChange={(e) => setNewDocData({...newDocData, Social_Acc: e.target.value})} />
+                <div className="grid grid-cols-2 gap-2">
+                  <input type="text" placeholder="Dental Chapter" className="p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Dental_Chapter} onChange={(e) => setNewDocData({...newDocData, Dental_Chapter: e.target.value})} />
+                  
+                  {/* COMBO BOX FOR CHAPTER STATUS (Auto-complete + Manual Typing) */}
+                  <div className="relative">
+                    <input 
+                      list="chapter-status-options" 
+                      placeholder="Chapter Status" 
+                      className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" 
+                      value={newDocData.Chapter_Status} 
+                      onChange={(e) => setNewDocData({...newDocData, Chapter_Status: e.target.value})} 
+                    />
+                    <datalist id="chapter-status-options">
+                      <option value="active" />
+                      <option value="president" />
+                      <option value="inactive" />
+                      <option value="past president" />
+                      <option value="treasurer" />
+                      <option value="secretary" />
+                    </datalist>
+                  </div>
+                </div>
+                <input type="text" placeholder="Other Chapter Affiliations" className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Other_Chapter} onChange={(e) => setNewDocData({...newDocData, Other_Chapter: e.target.value})} />
+              </div>
             </div>
           )}
 
@@ -275,7 +318,6 @@
                 <span className={`px-3 py-1 rounded-full text-[10px] font-bold ${dcrDetails.Visit_Type === 'Deliver' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`} onClick={() => setDcrDetails({...dcrDetails, Visit_Type: 'Deliver'})}>DELIVER</span>
               </div>
             </div>
-            
             <div className="grid grid-cols-2 gap-4">
                <div>
                   <label className="block text-[8px] font-bold text-gray-400 mb-1">VISIT TYPE</label>
@@ -291,7 +333,6 @@
                   <input type="text" placeholder="Product" className="w-full p-1 text-xs border-b border-gray-100 outline-none" value={dcrDetails.Product_Samples} onChange={(e) => setDcrDetails({...dcrDetails, Product_Samples: e.target.value})} />
                </div>
             </div>
-
             <div className="flex items-center justify-between pt-2">
               <span className="text-xs font-bold text-gray-600">Quantity</span>
               <div className="flex items-center gap-4">
@@ -302,13 +343,12 @@
             </div>
           </div>
 
-          {/* SECTION 4: MULTIPLE TRANSPORTATION */}
+          {/* SECTION 4: TRANSPORTATION */}
           <div className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100 space-y-4">
             <div className="flex items-center justify-between">
               <label className="text-[10px] font-black text-orange-400 uppercase tracking-widest">Transport (WER)</label>
               <button type="button" onClick={handleAddTransport} className="text-[10px] font-bold text-blue-600">+ ADD LEG</button>
             </div>
-            
             {transportList.map((t, index) => (
               <div key={t.id} className="grid grid-cols-12 gap-2 items-end border-b border-gray-50 pb-3 last:border-0">
                 <div className="col-span-1 text-[10px] font-bold text-gray-300">{index + 1}</div>
