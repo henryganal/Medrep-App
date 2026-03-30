@@ -106,11 +106,11 @@
 
       const finishSubmission = (docId, docName, docSpec, docClinic) => {
         const dcrPayload = {
-          id: 'DCR-' + Date.now(),
+          Dcr_Id: 'AUTO', // Will be generated in backend
           Doctor_Id: docId,
           Doctors_Name: docName,
           Specialty: docSpec,
-          Visit_Type: dcrDetails.Visit_Type,
+          Visit_type: dcrDetails.Visit_Type,
           Signature: 'SIGNED',
           Product_Samples: dcrDetails.Product_Samples,
           QTY: dcrDetails.QTY,

@@ -51,6 +51,11 @@ function updateDoctorGPS(docId, newGps) {
  * Process DCR and multiple WER (Transport) entries
  */
 function processDcrAndWer(dcrData, werEntries) {
+  // Generate Dcr_Id if needed
+  if (dcrData.Dcr_Id === 'AUTO') {
+    dcrData.Dcr_Id = getNextId('Daily_Call_Report', 'DCR');
+  }
+  
   addRecord('Daily_Call_Report', dcrData);
   
   // Update Master List GPS automatically
@@ -61,6 +66,7 @@ function processDcrAndWer(dcrData, werEntries) {
   // Save all transport segments
   if (Array.isArray(werEntries)) {
     werEntries.forEach(wer => {
+      wer.Dcr_Id = dcrData.Dcr_Id; // Link to the newly generated DCR ID
       if (wer.Amount > 0) addRecord('WER', wer);
     });
   }
@@ -126,11 +132,11 @@ function setupDatabase() {
     },
     { 
       name: 'Daily_Call_Report', 
-      headers: ['id', 'Doctor_Id', 'Doctors_Name', 'Specialty', 'Signature', 'Product_Samples', 'QTY', 'Date', 'Time_Stamp', 'GPS_Location', 'Status', 'Device_Id', 'Entry_Id'] 
+      headers: ['Dcr_Id', 'Doctor_Id', 'Doctors_Name', 'Specialty', 'Signature', 'Product_Samples', 'QTY', 'Date', 'Time_Stamp', 'GPS_Location', 'Status', 'Device_Id', 'Entry_Id', 'Visit_type'] 
     },
     { 
       name: 'WER', 
-      headers: ['Wer_Id', 'Date', 'To', 'From', 'Mode_Of_Transpo', 'Amount'] 
+      headers: ['Wer_Id', 'Date', 'Doctor_Id', 'Dcr_Id', 'To_Location', 'From_Location', 'GPS_From', 'GPS_To', 'Distance_KM', 'Mode_Of_Transpo', 'Amount', 'System_Price'] 
     },
     { 
       name: 'Mode_Of_Transpo', 
@@ -143,6 +149,14 @@ function setupDatabase() {
     if (!sheet) {
       sheet = ss.insertSheet(s.name);
       sheet.getRange(1, 1, 1, s.headers.length).setValues([s.headers]).setFontWeight('bold');
+    } else {
+      // Check for missing headers and add them
+      const existingHeaders = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0];
+      const missingHeaders = s.headers.filter(h => existingHeaders.indexOf(h) === -1);
+      if (missingHeaders.length > 0) {
+        const nextCol = sheet.getLastColumn() + 1;
+        sheet.getRange(1, nextCol, 1, missingHeaders.length).setValues([missingHeaders]).setFontWeight('bold');
+      }
     }
   });
   
