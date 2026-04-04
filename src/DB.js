@@ -140,7 +140,7 @@ function setupDatabase() {
     },
     { 
       name: 'Mode_Of_Transpo', 
-      headers: ['Transpo_Id', 'Vehicle_Type', 'Minimum_Fare'] 
+      headers: ['Transpo_Id', 'Vehicle_Type', 'Minimum_Fare', 'Price_Per_KM', 'Min_Distance_KM'] 
     }
   ];
   
@@ -149,6 +149,19 @@ function setupDatabase() {
     if (!sheet) {
       sheet = ss.insertSheet(s.name);
       sheet.getRange(1, 1, 1, s.headers.length).setValues([s.headers]).setFontWeight('bold');
+      
+      // Initial Data for Mode_Of_Transpo if newly created
+      if (s.name === 'Mode_Of_Transpo') {
+        const initialData = [
+          ['TRA-001', 'JEEP (Traditional)', 13, 4, 1.8],
+          ['TRA-002', 'JEEP (Modern)', 15, 4, 2.2],
+          ['TRA-003', 'BUS (Ordinary)', 13, 5, 2.25],
+          ['TRA-004', 'BUS (Aircon)', 15, 5, 2.65],
+          ['TRA-005', 'TAXI', 45, 13.50, 0], // Adjusted per user description
+          ['TRA-006', 'TRIKE', 20, 2, 1]     // Sample for TRIKE
+        ];
+        sheet.getRange(2, 1, initialData.length, 5).setValues(initialData);
+      }
     } else {
       // Check for missing headers and add them
       const existingHeaders = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0];
@@ -161,4 +174,67 @@ function setupDatabase() {
   });
   
   return "Database Setup Updated Successfully!";
+}
+
+/**
+ * Get the last DCR entry to determine "From Location"
+ */
+function getLastVisitDetails() {
+  const dcrData = getData('Daily_Call_Report');
+  if (dcrData.length === 0) return null;
+  
+  // Sort by date/timestamp descending to get the absolute latest
+  const latest = dcrData.sort((a, b) => new Date(b.Time_Stamp) - new Date(a.Time_Stamp))[0];
+  
+  // Find the doctor name for the "From Location" text
+  const doctors = getData('Master_List_Doctors');
+  const doctor = doctors.find(d => d.Doctor_Id === latest.Doctor_Id);
+  
+  return {
+    Doctor_Id: latest.Doctor_Id,
+    Clinic_Name: doctor ? doctor.Clinic_Name : 'Unknown',
+    Full_Name: doctor ? doctor.Full_Name : 'Unknown',
+    GPS_Location: latest.GPS_Location
+  };
+}
+
+/**
+ * Get transport history for a specific doctor to suggest patterns
+ */
+function getTranspoHistory(doctorId) {
+  const werData = getData('WER');
+  const history = werData
+    .filter(w => w.Doctor_Id === doctorId)
+    .sort((a, b) => new Date(b.Date) - new Date(a.Date));
+    
+  if (history.length === 0) return null;
+  
+  // Get all entries with the same Dcr_Id as the latest one (multi-leg)
+  const latestDcrId = history[0].Dcr_Id;
+  return werData.filter(w => w.Dcr_Id === latestDcrId);
+}
+
+/**
+ * Get transportation rates for price calculation
+ */
+function getTranspoRates() {
+  return getData('Mode_Of_Transpo');
+}
+
+/**
+ * Get visit count for a doctor in the current month
+ */
+function getVisitCountThisMonth(doctorId) {
+  const dcrData = getData('Daily_Call_Report');
+  const now = new Date();
+  const currentMonth = now.getMonth();
+  const currentYear = now.getFullYear();
+  
+  const count = dcrData.filter(d => {
+    if (d.Doctor_Id !== doctorId) return false;
+    const visitDate = new Date(d.Date);
+    return visitDate.getMonth() === currentMonth && visitDate.getFullYear() === currentYear;
+  }).length;
+  
+  return count;
 }

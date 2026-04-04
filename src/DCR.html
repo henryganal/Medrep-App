@@ -21,25 +21,12 @@
       Visit_Type: 'Promote'
     });
 
-    // Multiple Transport Entries (WER)
-    const [transportList, setTransportList] = React.useState([
-      { id: Date.now(), mode: 'TRIKE', amount: 0 }
-    ]);
-
-    // New Dentist Form State
-    const [newDocData, setNewDocData] = React.useState({
-      Full_Name: '',
-      Address: 'Cabuyao, Laguna.', 
-      Contact_no: '',
-      Specialization: 'General Dentist',
-      Contact_no2: '',
-      Social_Acc: '',
-      Clinic_Schedule: '',
-      Clinic_Name: '',
-      Dental_Chapter: '',
-      Chapter_Status: 'active',
-      Other_Chapter: ''
-    });
+    // Multiple Transport Entries (WER) - Hierarchical: Trips -> Vehicles
+    const [trips, setTrips] = React.useState([]);
+    const [transpoRates, setTranspoRates] = React.useState([]);
+    const [lastVisit, setLastVisit] = React.useState(null);
+    const [visitHistory, setVisitHistory] = React.useState(null);
+    const [visitCount, setVisitCount] = React.useState(0);
 
     // --- INITIALIZATION ---
     React.useEffect(() => {
@@ -48,7 +35,30 @@
         setDoctors(cleanData);
         getGPS(cleanData);
       }).getData('Master_List_Doctors');
+
+      google.script.run.withSuccessHandler(setTranspoRates).getTranspoRates();
+      google.script.run.withSuccessHandler(setLastVisit).getLastVisitDetails();
     }, [searchRadius]);
+
+    // Fetch history when doctor is selected
+    React.useEffect(() => {
+      if (selectedDoc && selectedDoc !== 'NEW_DOCTOR') {
+        google.script.run.withSuccessHandler(setVisitHistory).getTranspoHistory(selectedDoc.Doctor_Id);
+        google.script.run.withSuccessHandler(setVisitCount).getVisitCountThisMonth(selectedDoc.Doctor_Id);
+        
+        // Initialize first trip
+        if (trips.length === 0) {
+          const defaultFrom = lastVisit ? lastVisit.Clinic_Name : 'Home/Office';
+          const defaultGps = lastVisit ? lastVisit.GPS_Location : '';
+          setTrips([{
+            id: Date.now(),
+            fromLocation: defaultFrom,
+            fromGps: defaultGps,
+            vehicles: [{ id: Date.now() + 1, mode: 'TRA-001', amount: 0, systemPrice: 0 }]
+          }]);
+        }
+      }
+    }, [selectedDoc, lastVisit]);
 
     // --- HELPER FUNCTIONS ---
     const getGPS = (currentDoctors) => {
@@ -87,12 +97,121 @@
       setNearbyDocs(nearby);
     };
 
-    const handleAddTransport = () => {
-      setTransportList([...transportList, { id: Date.now(), mode: 'TRIKE', amount: 0 }]);
+    const calculateDistance = (lat1, lon1, lat2, lon2) => {
+      if (!lat1 || !lon1 || !lat2 || !lon2) return 0;
+      const R = 6371; // Radius of the earth in km
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      return R * c; // Distance in km
     };
 
-    const updateTransport = (id, field, value) => {
-      setTransportList(transportList.map(t => t.id === id ? {...t, [field]: value} : t));
+    const getSystemPrice = (modeId, distance) => {
+      const rate = transpoRates.find(r => r.Transpo_Id === modeId);
+      if (!rate) return 0;
+      const minFare = parseFloat(rate.Minimum_Fare) || 0;
+      const pricePerKm = parseFloat(rate.Price_Per_KM) || 0;
+      const minKm = parseFloat(rate.Min_Distance_KM) || 0;
+      
+      if (distance <= minKm) return minFare;
+      return minFare + (distance - minKm) * pricePerKm;
+    };
+
+    const handleAddTrip = () => {
+      setTrips([...trips, {
+        id: Date.now(),
+        fromLocation: '',
+        fromGps: '',
+        vehicles: [{ id: Date.now() + 1, mode: 'TRA-001', amount: 0, systemPrice: 0 }]
+      }]);
+    };
+
+    const handleAddVehicle = (tripId) => {
+      setTrips(trips.map(trip => {
+        if (trip.id === tripId) {
+          return {
+            ...trip,
+            vehicles: [...trip.vehicles, { id: Date.now(), mode: 'TRA-001', amount: 0, systemPrice: 0 }]
+          };
+        }
+        return trip;
+      }));
+    };
+
+    const updateTrip = (tripId, field, value) => {
+      setTrips(trips.map(trip => {
+        if (trip.id === tripId) {
+          const updatedTrip = { ...trip, [field]: value };
+          // Recalculate all vehicle prices if GPS or mode changes
+          if (field === 'fromGps' || field === 'fromLocation') {
+             // We'll recalculate vehicle prices in the vehicle update logic below or here
+          }
+          return updatedTrip;
+        }
+        return trip;
+      }));
+    };
+
+    const updateVehicle = (tripId, vehicleId, field, value) => {
+      setTrips(trips.map(trip => {
+        if (trip.id === tripId) {
+          const updatedVehicles = trip.vehicles.map(v => {
+            if (v.id === vehicleId) {
+              const updatedV = { ...v, [field]: value };
+              
+              // Auto-calculate System Price if mode changes or if we have distance
+              if (field === 'mode' || (field === 'amount' && v.systemPrice === 0)) {
+                let distance = 0;
+                if (trip.fromGps && gps !== 'Pending...') {
+                  const [fLat, fLon] = trip.fromGps.split(',').map(Number);
+                  const [tLat, tLon] = gps.split(',').map(Number);
+                  distance = calculateDistance(fLat, fLon, tLat, tLon);
+                }
+                updatedV.systemPrice = getSystemPrice(updatedV.mode, distance);
+                if (field === 'mode') updatedV.amount = updatedV.systemPrice; // Auto-fill amount on mode change
+              }
+              return updatedV;
+            }
+            return v;
+          });
+          return { ...trip, vehicles: updatedVehicles };
+        }
+        return trip;
+      }));
+    };
+
+    const useHistory = () => {
+      if (!visitHistory) return;
+      // Group history by Dcr_Id is already done in backend (returns only one visit's legs)
+      // We map the flat history to our hierarchical structure
+      const newTrips = [];
+      const fromGroups = {};
+      
+      visitHistory.forEach(leg => {
+        if (!fromGroups[leg.From_Location]) {
+          fromGroups[leg.From_Location] = {
+            id: Date.now() + Math.random(),
+            fromLocation: leg.From_Location,
+            fromGps: leg.GPS_From,
+            vehicles: []
+          };
+          newTrips.push(fromGroups[leg.From_Location]);
+        }
+        
+        const modeId = transpoRates.find(r => r.Vehicle_Type === leg.Mode_Of_Transpo)?.Transpo_Id || 'TRA-001';
+        
+        fromGroups[leg.From_Location].vehicles.push({
+          id: Date.now() + Math.random(),
+          mode: modeId,
+          amount: leg.Amount,
+          systemPrice: leg.System_Price
+        });
+      });
+      
+      setTrips(newTrips);
     };
 
     // --- FORM SUBMISSION ---
@@ -104,9 +223,9 @@
       }
       setLoading(true);
 
-      const finishSubmission = (docId, docName, docSpec, docClinic) => {
+      const finishSubmission = (docId, docName, docSpec, docClinic, docGps) => {
         const dcrPayload = {
-          Dcr_Id: 'AUTO', // Will be generated in backend
+          Dcr_Id: 'AUTO',
           Doctor_Id: docId,
           Doctors_Name: docName,
           Specialty: docSpec,
@@ -122,14 +241,32 @@
           Entry_Id: 'E-' + Math.floor(Math.random() * 100000)
         };
 
-        const werEntries = transportList.map(t => ({
-          Wer_Id: 'TRP-' + Date.now() + '-' + t.id,
-          Date: dcrPayload.Date,
-          To: docClinic,
-          From: 'Last Location',
-          Mode_Of_Transpo: t.mode,
-          Amount: t.amount
-        }));
+        const werEntries = [];
+        trips.forEach(trip => {
+          let distance = 0;
+          if (trip.fromGps && gps !== 'Pending...') {
+            const [fLat, fLon] = trip.fromGps.split(',').map(Number);
+            const [tLat, tLon] = gps.split(',').map(Number);
+            distance = calculateDistance(fLat, fLon, tLat, tLon);
+          }
+
+          trip.vehicles.forEach(v => {
+            const modeName = transpoRates.find(r => r.Transpo_Id === v.mode)?.Vehicle_Type || v.mode;
+            werEntries.push({
+              Wer_Id: 'TRP-' + Date.now() + '-' + Math.floor(Math.random()*1000),
+              Date: dcrPayload.Date,
+              Doctor_Id: docId,
+              To_Location: docClinic,
+              From_Location: trip.fromLocation,
+              GPS_From: trip.fromGps,
+              GPS_To: gps,
+              Distance_KM: distance.toFixed(2),
+              Mode_Of_Transpo: modeName,
+              Amount: v.amount,
+              System_Price: v.systemPrice
+            });
+          });
+        });
 
         google.script.run.withSuccessHandler(() => {
           alert('Report Submitted Successfully! 🚀');
@@ -195,9 +332,15 @@
                   <span className="text-[10px] font-mono text-blue-500">{gps}</span>
                 </div>
                 {(searchTerm.length > 0 || selectedDoc) && (
-                  <button type="button" onClick={() => {setSearchTerm(''); setShowResults(false); setSelectedDoc(null);}} className="text-[10px] text-red-400 font-bold uppercase">Clear</button>
+                  <button type="button" onClick={() => {setSearchTerm(''); setShowResults(false); setSelectedDoc(null); setVisitCount(0);}} className="text-[10px] text-red-400 font-bold uppercase">Clear</button>
                 )}
               </div>
+              {selectedDoc && selectedDoc !== 'NEW_DOCTOR' && (
+                <div className="mt-3 p-2 bg-blue-50 rounded-xl border border-blue-100 flex items-center justify-between">
+                   <span className="text-[10px] font-bold text-blue-700 uppercase tracking-tight">Visits this Month:</span>
+                   <span className={`text-xs font-black ${visitCount >= 4 ? 'text-red-500' : 'text-blue-600'}`}>{visitCount} / 4</span>
+                </div>
+              )}
             </div>
 
             {nearbyDocs.length > 0 && !selectedDoc && (
@@ -343,32 +486,91 @@
             </div>
           </div>
 
-          {/* SECTION 4: TRANSPORTATION */}
+          {/* SECTION 4: TRANSPORTATION (WER) */}
           <div className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100 space-y-4">
             <div className="flex items-center justify-between">
               <label className="text-[10px] font-black text-orange-400 uppercase tracking-widest">Transport (WER)</label>
-              <button type="button" onClick={handleAddTransport} className="text-[10px] font-bold text-blue-600">+ ADD LEG</button>
-            </div>
-            {transportList.map((t, index) => (
-              <div key={t.id} className="grid grid-cols-12 gap-2 items-end border-b border-gray-50 pb-3 last:border-0">
-                <div className="col-span-1 text-[10px] font-bold text-gray-300">{index + 1}</div>
-                <div className="col-span-6">
-                   <select className="w-full p-1 text-xs bg-transparent border-b border-gray-100 outline-none" value={t.mode} onChange={(e) => updateTransport(t.id, 'mode', e.target.value)}>
-                    <option value="TRIKE">TRIKE</option>
-                    <option value="JEEP">JEEP</option>
-                    <option value="BUS">BUS</option>
-                    <option value="MOTOR">MOTOR</option>
-                    <option value="TAXI/GRAB">GRAB</option>
-                   </select>
-                </div>
-                <div className="col-span-4">
-                   <input type="number" placeholder="₱" className="w-full p-1 text-xs font-bold border-b border-gray-100 outline-none text-orange-600" value={t.amount} onChange={(e) => updateTransport(t.id, 'amount', parseFloat(e.target.value) || 0)} />
-                </div>
-                {transportList.length > 1 && (
-                  <button type="button" onClick={() => setTransportList(transportList.filter(item => item.id !== t.id))} className="col-span-1 text-red-300 text-xs">×</button>
+              <div className="flex gap-2">
+                {visitHistory && (
+                   <button type="button" onClick={useHistory} className="text-[9px] font-bold text-green-600 bg-green-50 px-2 py-1 rounded-full border border-green-100 italic">✨ USE LAST PATTERN</button>
                 )}
+                <button type="button" onClick={handleAddTrip} className="text-[10px] font-bold text-blue-600">+ ADD FROM</button>
+              </div>
+            </div>
+
+            {trips.map((trip, tIdx) => (
+              <div key={trip.id} className="p-4 bg-gray-50 rounded-2xl border border-gray-100 space-y-3 relative">
+                {trips.length > 1 && (
+                  <button type="button" onClick={() => setTrips(trips.filter(t => t.id !== trip.id))} className="absolute top-2 right-2 text-red-300 text-xs font-bold">REMOVE</button>
+                )}
+                
+                <div className="space-y-1">
+                  <label className="text-[8px] font-bold text-gray-400 uppercase">FROM LOCATION</label>
+                  <input 
+                    type="text" 
+                    placeholder="Starting point (e.g. Home, Last Clinic)" 
+                    className="w-full p-1 text-xs bg-transparent border-b border-gray-200 outline-none focus:border-orange-300" 
+                    value={trip.fromLocation} 
+                    onChange={(e) => updateTrip(trip.id, 'fromLocation', e.target.value)}
+                  />
+                  {lastVisit && trip.fromLocation === '' && (
+                    <button type="button" onClick={() => updateTrip(trip.id, 'fromLocation', lastVisit.Clinic_Name)} className="text-[9px] text-blue-400 italic">Suggest: {lastVisit.Clinic_Name}</button>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  {trip.vehicles.map((v, vIdx) => (
+                    <div key={v.id} className="grid grid-cols-12 gap-2 items-end">
+                      <div className="col-span-1 text-[10px] font-bold text-gray-300">{vIdx + 1}</div>
+                      <div className="col-span-5">
+                         <select 
+                           className="w-full p-1 text-[11px] bg-transparent border-b border-gray-200 outline-none" 
+                           value={v.mode} 
+                           onChange={(e) => updateVehicle(trip.id, v.id, 'mode', e.target.value)}
+                         >
+                          {transpoRates.map(rate => (
+                            <option key={rate.Transpo_Id} value={rate.Transpo_Id}>{rate.Vehicle_Type}</option>
+                          ))}
+                         </select>
+                      </div>
+                      <div className="col-span-3">
+                         <div className="text-[8px] text-gray-400 leading-none mb-1">PRICE</div>
+                         <input 
+                           type="number" 
+                           placeholder="₱" 
+                           className="w-full p-1 text-xs font-bold border-b border-gray-200 outline-none text-orange-600" 
+                           value={v.amount} 
+                           onChange={(e) => updateVehicle(trip.id, v.id, 'amount', parseFloat(e.target.value) || 0)} 
+                         />
+                      </div>
+                      <div className="col-span-2">
+                         <div className="text-[8px] text-gray-300 leading-none mb-1">SYSTEM</div>
+                         <div className="text-[10px] font-mono text-gray-400">₱{v.systemPrice.toFixed(0)}</div>
+                      </div>
+                      {trip.vehicles.length > 1 && (
+                        <button type="button" onClick={() => {
+                          const updatedTrips = trips.map(t => {
+                            if (t.id === trip.id) {
+                              return { ...t, vehicles: t.vehicles.filter(veh => veh.id !== v.id) };
+                            }
+                            return t;
+                          });
+                          setTrips(updatedTrips);
+                        }} className="col-span-1 text-red-200 text-xs">×</button>
+                      )}
+                    </div>
+                  ))}
+                  <button type="button" onClick={() => handleAddVehicle(trip.id)} className="text-[8px] font-bold text-blue-400 uppercase tracking-tighter">+ Add Vehicle</button>
+                </div>
               </div>
             ))}
+            
+            {visitHistory && trips.length === 0 && (
+              <div className="text-center p-4 border-2 border-dashed border-gray-100 rounded-3xl">
+                <p className="text-[10px] text-gray-400 italic mb-2">No transport logged yet.</p>
+                <button type="button" onClick={useHistory} className="text-[10px] font-bold text-blue-500 uppercase">Use Last Visit Pattern</button>
+              </div>
+            )}
           </div>
 
           <div className="fixed bottom-6 left-0 right-0 px-6">
