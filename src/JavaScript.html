@@ -44,65 +44,14 @@
       return <DCRForm onBack={() => setView('home')} />;
     }
 
+    // Default view: Home Dashboard
     return (
-      <div className="max-w-md mx-auto min-h-screen pb-10 font-sans">
-        {/* Header section */}
-        <div className="bg-blue-700 text-white p-6 rounded-b-[2.5rem] shadow-lg">
-          <div className="flex justify-between items-center mb-4">
-            <div>
-              <h1 className="text-xl font-bold opacity-90">Hello, {dash.userEmail.split('@')[0] || 'Rep'}! 👋</h1>
-              <p className="text-xs text-blue-100 italic">SOMS - Operations Dashboard</p>
-            </div>
-            <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center border-2 border-white/30 overflow-hidden">
-               {loading ? <span className="animate-pulse">⏳</span> : <span className="text-lg">👤</span>}
-            </div>
-          </div>
-          
-          {/* Dashboard Summary Cards */}
-          <div className="grid grid-cols-2 gap-3 mt-6">
-            <div className="glass-effect p-4 rounded-2xl">
-              <p className="text-[10px] uppercase tracking-wider font-semibold opacity-70 text-white">Today's Area</p>
-              <p className="text-lg font-bold truncate">{dash.area}</p> 
-            </div>
-            <div className="glass-effect p-4 rounded-2xl">
-              <p className="text-[10px] uppercase tracking-wider font-semibold opacity-70 text-white">Forecast Target</p>
-              <p className="text-lg font-bold">₱{dash.forecast.toLocaleString()}</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Priority Doctor Alert */}
-        <div className="mx-4 -mt-4 bg-yellow-400 p-4 rounded-2xl shadow-md flex items-center gap-4 border-2 border-white">
-          <span className="text-2xl animate-pulse">🚨</span>
-          <div>
-            <p className="text-[10px] font-black text-yellow-900 uppercase tracking-tight">Priority for Collection</p>
-            <p className="text-sm font-bold text-yellow-950 leading-tight">{dash.priorityDoc}</p>
-          </div>
-        </div>
-
-        {/* Menu Grid */}
-        <div className="p-4 grid grid-cols-3 gap-3 mt-4">
-          {menuItems.map((item) => (
-            <button 
-              key={item.id}
-              onClick={() => item.label === 'DCR' ? setView('dcr') : alert(item.label + ' module coming soon!')}
-              className="menu-btn bg-white aspect-square rounded-3xl shadow-sm border border-gray-100 flex flex-col items-center justify-center gap-2 hover:shadow-md"
-            >
-              <div className="bg-gray-50 w-12 h-12 rounded-2xl flex items-center justify-center text-2xl">
-                {item.icon}
-              </div>
-              <span className="text-[10px] text-center font-bold text-gray-600 leading-tight px-1 uppercase">
-                {item.label}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        {/* Footer Info */}
-        <div className="px-6 mt-4 text-center">
-            <p className="text-[10px] text-gray-400 font-medium italic">Version 1.0.1 - Updated Mar 28, 2026</p>
-        </div>
-      </div>
+      <Home 
+        dash={dash} 
+        loading={loading} 
+        setView={setView} 
+        menuItems={menuItems} 
+      />
     );
   }
 
