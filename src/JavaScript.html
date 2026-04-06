@@ -17,10 +17,7 @@
   ];
 
   function App() {
-    // Navigation state: 'home' or 'dcr'
     const [view, setView] = useState('home');
-
-    // Initial state with loading placeholders
     const [dash, setDash] = useState({ 
       area: '...', 
       forecast: 0, 
@@ -28,30 +25,77 @@
       userEmail: ''
     });
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
 
-    // Fetch data from server on component mount
     useEffect(() => {
       google.script.run
         .withSuccessHandler((data) => {
-          setDash(data);
+          if (data && !data.error) {
+            setDash(data);
+          } else {
+            setError(data?.error || 'Failed to fetch dashboard data');
+          }
+          setLoading(false);
+        })
+        .withFailureHandler((err) => {
+          setError(err.message);
           setLoading(false);
         })
         .getDashboardData();
     }, []);
 
-    // Render DCR Form if view is 'dcr'
-    if (view === 'dcr') {
-      return <DCRForm onBack={() => setView('home')} />;
+    // Module Switcher with Error Isolation
+    const renderContent = () => {
+      try {
+        if (view === 'dcr') {
+          if (typeof DCRForm === 'undefined') throw new Error('DCR Module not loaded');
+          return <DCRForm onBack={() => setView('home')} />;
+        }
+
+        // Default: Home Module
+        if (typeof Home === 'undefined') throw new Error('Home Module not loaded');
+        return (
+          <Home 
+            dash={dash} 
+            loading={loading} 
+            setView={setView} 
+            menuItems={menuItems} 
+          />
+        );
+      } catch (err) {
+        return (
+          <div className="p-10 text-center">
+            <div className="text-4xl mb-4">🩹</div>
+            <h2 className="text-xl font-bold text-red-600">Module Error</h2>
+            <p className="text-sm text-gray-500 mt-2">{err.message}</p>
+            <button 
+              onClick={() => setView('home')} 
+              className="mt-6 bg-blue-600 text-white px-6 py-2 rounded-2xl font-bold"
+            >
+              Back to Safety
+            </button>
+          </div>
+        );
+      }
+    };
+
+    if (error) {
+      return (
+        <div className="min-h-screen flex items-center justify-center p-6 bg-red-50">
+          <div className="bg-white p-8 rounded-3xl shadow-xl border border-red-100 text-center max-w-xs">
+            <span className="text-4xl">🔌</span>
+            <h2 className="text-lg font-black text-red-600 mt-4 uppercase tracking-tight">System Offline</h2>
+            <p className="text-xs text-gray-500 mt-2 leading-relaxed">{error}</p>
+            <button onClick={() => window.location.reload()} className="w-full mt-6 bg-red-600 text-white py-3 rounded-2xl font-bold shadow-lg shadow-red-100">RETRY CONNECTION</button>
+          </div>
+        </div>
+      );
     }
 
-    // Default view: Home Dashboard
     return (
-      <Home 
-        dash={dash} 
-        loading={loading} 
-        setView={setView} 
-        menuItems={menuItems} 
-      />
+      <main className="animate-in fade-in duration-700">
+        {renderContent()}
+      </main>
     );
   }
 

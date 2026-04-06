@@ -202,3 +202,53 @@ function saveDoctor(doctorData) {
   addRecord('Master_List_Doctors', doctorData);
   return doctorData;
 }
+
+function getNextId(sheetName, prefix) {
+  const sheet = getSS().getSheetByName(sheetName);
+  if (!sheet) return prefix + "-001";
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return prefix + "-001";
+  const lastId = sheet.getRange(lastRow, 1).getValue();
+  if (!lastId) return prefix + "-001";
+  const num = parseInt(lastId.split('-')[1]) || 0;
+  return prefix + "-" + String(num + 1).padStart(3, '0');
+}
+
+function getTranspoHistory(docId) {
+  try {
+    const werData = getData('WER');
+    // Filter by doctor and return latest visit's legs
+    const docWer = werData.filter(w => w.Doctor_Id === docId);
+    if (docWer.length === 0) return [];
+    
+    // Sort by Date (newest first)
+    docWer.sort((a, b) => new Date(b.Date) - new Date(a.Date));
+    
+    // Get the latest visit ID
+    const latestVisitId = docWer[0].Dcr_Id;
+    
+    // Return all legs for that visit
+    return docWer.filter(w => w.Dcr_Id === latestVisitId);
+  } catch (e) {
+    return [];
+  }
+}
+
+function getVisitCountThisMonth(docId) {
+  try {
+    const dcrData = getData('Daily_Call_Report');
+    const now = new Date();
+    const currentMonth = now.getMonth();
+    const currentYear = now.getFullYear();
+    
+    const count = dcrData.filter(d => {
+      if (d.Doctor_Id !== docId) return false;
+      const visitDate = new Date(d.Date);
+      return visitDate.getMonth() === currentMonth && visitDate.getFullYear() === currentYear;
+    }).length;
+    
+    return count;
+  } catch (e) {
+    return 0;
+  }
+}

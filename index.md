@@ -92,3 +92,8 @@ Los banos, laguna
 same yan sa location ng time out
 
 ang features ay nag count ito kung ilang oras kana sa area or sa field
+
+
+### 5. Additional list sa Home natin
+*
+Dagdag tayo ng SO Monitoring 

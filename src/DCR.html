@@ -28,6 +28,21 @@
     const [visitHistory, setVisitHistory] = React.useState(null);
     const [visitCount, setVisitCount] = React.useState(0);
 
+    // New Doctor Form State
+    const [newDocData, setNewDocData] = React.useState({
+      Full_Name: '',
+      Address: 'Cabuyao, Laguna.',
+      Specialization: 'General Dentist',
+      Clinic_Name: '',
+      Clinic_Schedule: '',
+      Contact_no: '',
+      Contact_no2: '',
+      Social_Acc: '',
+      Dental_Chapter: '',
+      Chapter_Status: '',
+      Other_Chapter: ''
+    });
+
     // --- INITIALIZATION ---
     React.useEffect(() => {
       google.script.run.withSuccessHandler((data) => {
