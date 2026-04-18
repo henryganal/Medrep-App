@@ -1,22 +1,152 @@
 <style>
-  /* Custom Scrollbar for better UX on Mobile */
-  ::-webkit-scrollbar {
-    width: 0px;
-    background: transparent;
+  /* --- CUSTOM SCROLLBAR --- */
+  ::-webkit-scrollbar { width: 0px; background: transparent; }
+
+  /* --- MODERN VARIABLES & THEME SUPPORT --- */
+  :root {
+    --bg-primary: #f1f5f9;
+    --bg-secondary: #ffffff;
+    --text-primary: #0f172a;
+    --text-secondary: #64748b;
+    --card-bg: #ffffff;
+    --nav-bg: rgba(255, 255, 255, 0.8);
+    --border-color: rgba(0, 0, 0, 0.05);
+    --accent-blue: #2563eb;
+    --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
   }
-  
+
+  body.dark {
+    --bg-primary: #020617;
+    --bg-secondary: #0f172a;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --card-bg: #1e293b;
+    --nav-bg: rgba(15, 23, 42, 0.9);
+    --border-color: rgba(255, 255, 255, 0.1);
+    --accent-blue: #3b82f6;
+    --card-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+  }
+
+  /* GLOBAL TRANSITION */
+  body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    margin: 0;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  /* --- THEMED UTILITIES (Gagamitin natin ito sa halip na bg-white) --- */
+  .bg-themed-page { background-color: var(--bg-primary); }
+  .bg-themed-card { background-color: var(--card-bg); border: 1px solid var(--border-color); }
+  .text-themed-primary { color: var(--text-primary); }
+  .text-themed-secondary { color: var(--text-secondary); }
+  .border-themed { border-color: var(--border-color); }
+
+  /* --- MODERN EFFECTS --- */
   .glass-effect {
-    background: rgba(255, 255, 255, 0.2);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--nav-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border-color);
   }
 
+  .card-gradient {
+    background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+    color: white !important; /* Laging puti ang text sa blue card */
+  }
+
+  .nav-active {
+    color: var(--accent-blue);
+    transform: translateY(-2px);
+    filter: drop-shadow(0 0 8px var(--accent-blue));
+  }
+
+  /* --- ANIMATIONS --- */
+  @keyframes slideInUp {
+    from { transform: translateY(30px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .animate-slide-up { animation: slideInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+  /* --- BUTTONS --- */
   .menu-btn {
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    box-shadow: var(--card-shadow);
+    transition: all 0.3s ease;
+  }
+  .menu-btn:hover { transform: translateY(-4px); border-color: var(--accent-blue); }
+  .menu-btn:active { transform: scale(0.92); }
+
+  /* --- RESPONSIVE LAYOUTS --- */
+  .max-container { max-width: 1100px; margin: 0 auto; }
+
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.8rem;
   }
 
-  .menu-btn:active {
-    transform: scale(0.95);
+  @media (min-width: 768px) {
+    .dashboard-grid { grid-template-columns: repeat(4, 1fr); gap: 1.5rem; }
+    .hero-layout { display: grid; grid-template-columns: 1.8fr 1.2fr; gap: 2rem; }
+  }
+
+  @media (min-width: 1024px) {
+    .dashboard-grid { grid-template-columns: repeat(6, 1fr); }
+  }
+
+  /* PERSISTENT FLOATING NAV */
+  .floating-nav {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90%;
+    max-width: 450px;
+    z-index: 100;
+  }
+
+  /* MODERN TOAST NOTIFICATION */
+  .toast-container {
+    position: fixed;
+    top: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9999;
+    width: 90%;
+    max-width: 350px;
+    pointer-events: none;
+  }
+
+  .toast-pill {
+    background: var(--nav-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border-color);
+    padding: 0.75rem 1.25rem;
+    border-radius: 2rem;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    display: flex;
+    items-center: center;
+    gap: 0.75rem;
+    animation: toastSlideDown 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    pointer-events: auto;
+  }
+
+  @keyframes toastSlideDown {
+    from { transform: translateY(-50px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .toast-exit {
+    animation: toastSlideUp 0.4s ease forwards;
+  }
+
+  @keyframes toastSlideUp {
+    from { transform: translateY(0); opacity: 1; }
+    to { transform: translateY(-20px); opacity: 0; }
   }
 </style>

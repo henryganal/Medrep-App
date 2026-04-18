@@ -1,15 +1,132 @@
+<!-- 
+  =============================================================================
+  [DCR MODULE START] - STABLE VERSION (f68b8e4)
+  HUWAG GAGALAWIN ANG COMPONENT NA ITO KUNG HINDI DCR ANG INAAYOS.
+  Lahat ng logic para sa DCR (Search, GPS, Visit Details, Transport) ay narito.
+  =============================================================================
+-->
 <script type="text/babel">
   /**
-   * REVISED DCR FORM COMPONENT
-   * Main Component para sa Daily Call Report (DCR)
+   * REUSABLE DOCTOR EDITOR COMPONENT (MODAL OVERLAY)
    */
-  function DCRForm({ onBack }) {
+  function DoctorEditor({ initialData, onSave, onCancel, mode }) {
+    const [formData, setFormData] = React.useState(initialData || { 
+      Full_Name: '', Address: '', Clinic_Name: '', Specialization: 'General Dentist', 
+      Contact_no: '', Contact_no2: '', Social_Acc: '', Clinic_Schedule: '', 
+      GPS_Location: '', Dental_Chapter: '', Chapter_Status: 'Active', Other_Chapter: '' 
+    });
+
+    const handleChange = (e) => {
+      const { name, value } = e.target;
+      setFormData(prev => ({ ...prev, [name]: value }));
+    };
+
+    return (
+      <div className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 animate-in fade-in duration-200">
+        <div className="bg-white w-full max-w-lg rounded-t-[2.5rem] sm:rounded-[2.5rem] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col animate-in slide-in-from-bottom duration-300">
+          <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+            <div>
+              <h3 className="text-lg font-black text-blue-700 uppercase tracking-tight">
+                {mode === 'EDIT' ? 'Update Dentist' : 'New Dentist Profile'}
+              </h3>
+              <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">* Required Fields</p>
+            </div>
+            <button onClick={onCancel} className="w-10 h-10 flex items-center justify-center bg-white rounded-full shadow-sm text-gray-400">✕</button>
+          </div>
+          
+          <div className="p-6 overflow-y-auto space-y-5 custom-scrollbar">
+            <div className="grid grid-cols-1 gap-4">
+              <div className="space-y-1">
+                <label className="text-[10px] font-black text-blue-500 uppercase ml-1">Full Name *</label>
+                <input name="Full_Name" placeholder="Dr. Juan Dela Cruz" className="w-full p-3 bg-gray-50 rounded-2xl border-none outline-none focus:ring-2 focus:ring-blue-100 transition-all text-sm font-bold" value={formData.Full_Name} onChange={handleChange} required />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black text-blue-500 uppercase ml-1">Clinic Name *</label>
+                  <input name="Clinic_Name" placeholder="Dental Care Clinic" className="w-full p-3 bg-gray-50 rounded-2xl border-none outline-none focus:ring-2 focus:ring-blue-100 transition-all text-sm font-bold" value={formData.Clinic_Name} onChange={handleChange} required />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black text-blue-500 uppercase ml-1">Specialization</label>
+                  <input name="Specialization" placeholder="General Dentist" className="w-full p-3 bg-gray-50 rounded-2xl border-none outline-none focus:ring-2 focus:ring-blue-100 transition-all text-sm font-bold" value={formData.Specialization} onChange={handleChange} />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[10px] font-black text-blue-500 uppercase ml-1">Address *</label>
+                <input name="Address" placeholder="123 Street, Brgy, City, Province" className="w-full p-3 bg-gray-50 rounded-2xl border-none outline-none focus:ring-2 focus:ring-blue-100 transition-all text-sm font-bold" value={formData.Address} onChange={handleChange} required />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black text-blue-500 uppercase ml-1">Contact No</label>
+                  <input name="Contact_no" placeholder="0917 XXX XXXX" className="w-full p-3 bg-gray-50 rounded-2xl border-none outline-none focus:ring-2 focus:ring-blue-100 transition-all text-sm font-bold" value={formData.Contact_no} onChange={handleChange} />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black text-blue-500 uppercase ml-1">Secondary Contact</label>
+                  <input name="Contact_no2" placeholder="Alternate #" className="w-full p-3 bg-gray-50 rounded-2xl border-none outline-none focus:ring-2 focus:ring-blue-100 transition-all text-sm font-bold" value={formData.Contact_no2} onChange={handleChange} />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[10px] font-black text-blue-500 uppercase ml-1">Social Media / FB Link</label>
+                <input name="Social_Acc" placeholder="facebook.com/doctor.name" className="w-full p-3 bg-gray-50 rounded-2xl border-none outline-none focus:ring-2 focus:ring-blue-100 transition-all text-sm font-bold" value={formData.Social_Acc} onChange={handleChange} />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[10px] font-black text-blue-500 uppercase ml-1">Clinic Schedule</label>
+                <input name="Clinic_Schedule" placeholder="MWF 9AM-5PM" className="w-full p-3 bg-gray-50 rounded-2xl border-none outline-none focus:ring-2 focus:ring-blue-100 transition-all text-sm font-bold" value={formData.Clinic_Schedule} onChange={handleChange} />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black text-blue-500 uppercase ml-1">Dental Chapter</label>
+                  <input name="Dental_Chapter" placeholder="Chapter Name" className="w-full p-3 bg-gray-50 rounded-2xl border-none outline-none focus:ring-2 focus:ring-blue-100 transition-all text-sm font-bold" value={formData.Dental_Chapter} onChange={handleChange} />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black text-blue-500 uppercase ml-1">Status</label>
+                  <select name="Chapter_Status" className="w-full p-3 bg-gray-50 rounded-2xl border-none outline-none focus:ring-2 focus:ring-blue-100 transition-all text-sm font-bold appearance-none" value={formData.Chapter_Status} onChange={handleChange}>
+                    <option value="Active">Active</option>
+                    <option value="President">President</option>
+                    <option value="Inactive">Inactive</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[10px] font-black text-blue-500 uppercase ml-1">Other Affiliations</label>
+                <input name="Other_Chapter" placeholder="Other chapters/groups" className="w-full p-3 bg-gray-50 rounded-2xl border-none outline-none focus:ring-2 focus:ring-blue-100 transition-all text-sm font-bold" value={formData.Other_Chapter} onChange={handleChange} />
+              </div>
+            </div>
+          </div>
+
+          <div className="p-6 bg-gray-50 border-t border-gray-100">
+            <button onClick={() => {
+              if(!formData.Full_Name || !formData.Clinic_Name || !formData.Address) {
+                alert('Please fill out all required fields (*)');
+                return;
+              }
+              onSave(formData);
+            }} className="w-full bg-blue-700 text-white py-4 rounded-[1.5rem] text-sm font-black shadow-lg active:scale-95 transition-all">
+              {mode === 'EDIT' ? 'UPDATE PROFILE' : 'CREATE PROFILE'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /**
+   * MAIN DCR FORM COMPONENT
+   */
+  function DCRForm({ onBack, showToast }) {
     // --- STATE MANAGEMENT ---
     const [loading, setLoading] = React.useState(false);
     const [doctors, setDoctors] = React.useState([]);
     const [searchTerm, setSearchTerm] = React.useState('');
     const [selectedDoc, setSelectedDoc] = React.useState(null);
     const [showResults, setShowResults] = React.useState(false);
+    const [editorMode, setEditorMode] = React.useState(null); // 'ADD', 'EDIT', or null
     const [gps, setGps] = React.useState('Pending...');
     const [nearbyDocs, setNearbyDocs] = React.useState([]);
     const [searchRadius, setSearchRadius] = React.useState(0.005); 
@@ -27,21 +144,6 @@
     const [lastVisit, setLastVisit] = React.useState(null);
     const [visitHistory, setVisitHistory] = React.useState(null);
     const [visitCount, setVisitCount] = React.useState(0);
-
-    // New Doctor Form State
-    const [newDocData, setNewDocData] = React.useState({
-      Full_Name: '',
-      Address: 'Cabuyao, Laguna.',
-      Specialization: 'General Dentist',
-      Clinic_Name: '',
-      Clinic_Schedule: '',
-      Contact_no: '',
-      Contact_no2: '',
-      Social_Acc: '',
-      Dental_Chapter: '',
-      Chapter_Status: '',
-      Other_Chapter: ''
-    });
 
     // --- INITIALIZATION ---
     React.useEffect(() => {
@@ -160,10 +262,6 @@
       setTrips(trips.map(trip => {
         if (trip.id === tripId) {
           const updatedTrip = { ...trip, [field]: value };
-          // Recalculate all vehicle prices if GPS or mode changes
-          if (field === 'fromGps' || field === 'fromLocation') {
-             // We'll recalculate vehicle prices in the vehicle update logic below or here
-          }
           return updatedTrip;
         }
         return trip;
@@ -177,7 +275,6 @@
             if (v.id === vehicleId) {
               const updatedV = { ...v, [field]: value };
               
-              // Auto-calculate System Price if mode changes or if we have distance
               if (field === 'mode' || (field === 'amount' && v.systemPrice === 0)) {
                 let distance = 0;
                 if (trip.fromGps && gps !== 'Pending...') {
@@ -186,7 +283,7 @@
                   distance = calculateDistance(fLat, fLon, tLat, tLon);
                 }
                 updatedV.systemPrice = getSystemPrice(updatedV.mode, distance);
-                if (field === 'mode') updatedV.amount = updatedV.systemPrice; // Auto-fill amount on mode change
+                if (field === 'mode') updatedV.amount = updatedV.systemPrice; 
               }
               return updatedV;
             }
@@ -200,8 +297,6 @@
 
     const useHistory = () => {
       if (!visitHistory) return;
-      // Group history by Dcr_Id is already done in backend (returns only one visit's legs)
-      // We map the flat history to our hierarchical structure
       const newTrips = [];
       const fromGroups = {};
       
@@ -232,13 +327,13 @@
     // --- FORM SUBMISSION ---
     const handleSubmit = (e) => {
       e.preventDefault();
-      if (!selectedDoc && selectedDoc !== 'NEW_DOCTOR') {
-         alert('Mangyaring pumili muna ng Dentist.');
+      if (!selectedDoc) {
+         showToast('Mangyaring pumili muna ng Dentist.', 'info');
          return;
       }
       setLoading(true);
 
-      const finishSubmission = (docId, docName, docSpec, docClinic, docGps) => {
+      const finishSubmission = (docId, docName, docSpec, docClinic) => {
         const dcrPayload = {
           Dcr_Id: 'AUTO',
           Doctor_Id: docId,
@@ -284,29 +379,34 @@
         });
 
         google.script.run.withSuccessHandler(() => {
-          alert('Report Submitted Successfully! 🚀');
+          showToast('Report Submitted Successfully! 🚀');
           setLoading(false);
           onBack();
         }).processDcrAndWer(dcrPayload, werEntries);
       };
 
-      if (selectedDoc === 'NEW_DOCTOR') {
-        google.script.run.withSuccessHandler((newDoc) => {
-          finishSubmission(newDoc.Doctor_Id, newDoc.Full_Name, newDoc.Specialization, newDoc.Clinic_Name);
-        }).saveDoctor({...newDocData, GPS_Location: gps});
-      } else {
-        finishSubmission(selectedDoc.Doctor_Id, selectedDoc.Full_Name, selectedDoc.Specialization, selectedDoc.Clinic_Name);
-      }
+      finishSubmission(selectedDoc.Doctor_Id, selectedDoc.Full_Name, selectedDoc.Specialization, selectedDoc.Clinic_Name);
     };
 
-    // --- SQL-LIKE SEARCH LOGIC ---
+    const handleSaveDoctor = (data) => {
+      setLoading(true);
+      google.script.run.withSuccessHandler((savedDoc) => {
+        setLoading(false);
+        setEditorMode(null);
+        setSelectedDoc(savedDoc);
+        setSearchTerm(savedDoc.Full_Name);
+        showToast(editorMode === 'EDIT' ? 'Dentist profile updated!' : 'New dentist added!');
+        // Refresh doctor list
+        google.script.run.withSuccessHandler(setDoctors).getData('Master_List_Doctors');
+      }).saveDoctor({...data, GPS_Location: gps});
+    };
+
+    // --- SEARCH LOGIC ---
     const filteredDoctors = (doctors || []).filter(doc => {
       const search = searchTerm.toLowerCase().trim();
       if (!search || search.length < 2) return false;
-      
       const fullName = (doc.Full_Name || '').toLowerCase();
       const clinicName = (doc.Clinic_Name || '').toLowerCase();
-      
       return fullName.indexOf(search) !== -1 || clinicName.indexOf(search) !== -1;
     })
     .sort((a, b) => {
@@ -328,8 +428,17 @@
           <h2 className="text-xl font-bold tracking-tight">Daily Call Report</h2>
         </div>
 
+        {editorMode && (
+          <DoctorEditor 
+            mode={editorMode} 
+            initialData={editorMode === 'EDIT' ? selectedDoc : { Full_Name: searchTerm }} 
+            onSave={handleSaveDoctor} 
+            onCancel={() => setEditorMode(null)} 
+          />
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-4 pb-28">
-          {/* SECTION 1: SEARCH DENTIST */}
+          {/* SEARCH SECTION */}
           <div className="space-y-3">
             <div className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100">
               <div className="flex justify-between items-center mb-2">
@@ -350,10 +459,13 @@
                   <button type="button" onClick={() => {setSearchTerm(''); setShowResults(false); setSelectedDoc(null); setVisitCount(0);}} className="text-[10px] text-red-400 font-bold uppercase">Clear</button>
                 )}
               </div>
-              {selectedDoc && selectedDoc !== 'NEW_DOCTOR' && (
-                <div className="mt-3 p-2 bg-blue-50 rounded-xl border border-blue-100 flex items-center justify-between">
-                   <span className="text-[10px] font-bold text-blue-700 uppercase tracking-tight">Visits this Month:</span>
-                   <span className={`text-xs font-black ${visitCount >= 4 ? 'text-red-500' : 'text-blue-600'}`}>{visitCount} / 4</span>
+              {selectedDoc && (
+                <div className="mt-3 flex flex-col gap-2">
+                  <div className="p-2 bg-blue-50 rounded-xl border border-blue-100 flex items-center justify-between">
+                     <span className="text-[10px] font-bold text-blue-700 uppercase tracking-tight">Visits this Month:</span>
+                     <span className={`text-xs font-black ${visitCount >= 4 ? 'text-red-500' : 'text-blue-600'}`}>{visitCount} / 4</span>
+                  </div>
+                  <button type="button" onClick={() => setEditorMode('EDIT')} className="text-[10px] font-bold text-blue-600 uppercase self-end px-2 active:scale-95 transition-all">Edit Details</button>
                 </div>
               )}
             </div>
@@ -373,113 +485,37 @@
             )}
 
             {showResults && searchTerm.length >= 2 && (
-              <div className="absolute left-6 right-6 mt-1 bg-white rounded-3xl shadow-2xl border border-gray-100 z-50 max-h-60 overflow-y-auto">
+              <div className="absolute left-6 right-6 mt-1 bg-white rounded-3xl shadow-2xl border border-gray-100 z-50 max-h-60 overflow-y-auto custom-scrollbar">
                 {filteredDoctors.length > 0 ? (
                   filteredDoctors.map((doc, idx) => (
-                    <button key={doc.Doctor_Id || `res-${idx}`} type="button" onClick={() => {setSelectedDoc(doc); setSearchTerm(doc.Full_Name); setShowResults(false);}} className="w-full text-left p-4 hover:bg-blue-50 border-b border-gray-50 last:border-0">
+                    <button key={doc.Doctor_Id || `res-${idx}`} type="button" onClick={() => {setSelectedDoc(doc); setSearchTerm(doc.Full_Name); setShowResults(false);}} className="w-full text-left p-4 hover:bg-blue-50 border-b border-gray-50 last:border-0 active:bg-blue-100 transition-colors">
                       <p className="text-sm font-bold text-gray-800">{doc.Full_Name}</p>
-                      <p className="text-[10px] text-gray-500 uppercase">{doc.Clinic_Name} • {doc.Address}</p>
+                      <p className="text-[10px] text-gray-500 uppercase font-medium">{doc.Clinic_Name} • {doc.Address}</p>
                     </button>
                   ))
                 ) : (
-                  <div className="p-4 text-center">
-                    <p className="text-xs text-gray-400 italic">No matches for "{searchTerm}"</p>
+                  <div className="p-4 space-y-4">
+                    <p className="text-xs text-gray-400 text-center font-medium italic">No dentist matches for "{searchTerm}"</p>
+                    <button type="button" onClick={() => setEditorMode('ADD')} className="w-full bg-orange-500 text-white text-[11px] font-black py-4 rounded-2xl shadow-lg active:scale-95 transition-all uppercase tracking-wide">ADD NEW DOCTOR</button>
                   </div>
                 )}
-                <button type="button" onClick={() => {setSelectedDoc('NEW_DOCTOR'); setNewDocData({...newDocData, Full_Name: searchTerm}); setShowResults(false);}} className="w-full text-left p-4 bg-blue-600 text-white font-bold text-sm">+ Add "{searchTerm}" as New Dentist</button>
               </div>
             )}
           </div>
 
-          {/* SECTION 2: NEW DENTIST FORM (FINALIZED REQUIRED FIELDS) */}
-          {selectedDoc === 'NEW_DOCTOR' && (
-            <div className="bg-yellow-50 p-5 rounded-3xl border-2 border-yellow-200 space-y-3 animate-in slide-in-from-top-4 overflow-hidden">
-              <p className="text-[10px] font-black text-yellow-700 uppercase tracking-widest">Registering New Dentist</p>
-              
-              <div className="grid grid-cols-1 gap-3">
-                {/* Full Name is Required */}
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-yellow-800">FULL NAME <span className="text-red-500">*</span></label>
-                  <input type="text" placeholder="Complete Name" className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Full_Name} onChange={(e) => setNewDocData({...newDocData, Full_Name: e.target.value})} required />
-                </div>
-                
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-yellow-800">ADDRESS <span className="text-red-500">*</span></label>
-                    <select className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Address} onChange={(e) => setNewDocData({...newDocData, Address: e.target.value})} required>
-                      <option value="Cabuyao, Laguna.">Cabuyao, Laguna.</option>
-                      <option value="Sta. Rosa, Laguna.">Sta. Rosa, Laguna.</option>
-                      <option value="San Pedro, Laguna.">San Pedro, Laguna.</option>
-                      <option value="Calamba, Laguna.">Calamba, Laguna.</option>
-                      <option value="Los banos, Laguna.">Los banos, Laguna.</option>
-                    </select>
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-yellow-800">SPECIALIZATION</label>
-                    <select className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Specialization} onChange={(e) => setNewDocData({...newDocData, Specialization: e.target.value})}>
-                      <option value="General Dentist">General Dentist</option>
-                      <option value="Orthodontist">Orthodontist</option>
-                      <option value="Oral Surgeon">Oral Surgeon</option>
-                      <option value="Periodontist">Periodontist</option>
-                      <option value="Endodontist">Endodontist</option>
-                      <option value="Pediatric Dentist">Pediatric Dentist</option>
-                      <option value="Prosthodontist">Prosthodontist</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-yellow-800">CLINIC NAME <span className="text-red-500">*</span></label>
-                  <input type="text" placeholder="Name of Clinic" className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Clinic_Name} onChange={(e) => setNewDocData({...newDocData, Clinic_Name: e.target.value})} required />
-                </div>
-                
-                <input type="text" placeholder="Clinic Schedule (e.g. Mon-Fri 9am-5pm)" className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Clinic_Schedule} onChange={(e) => setNewDocData({...newDocData, Clinic_Schedule: e.target.value})} />
-                
-                <div className="grid grid-cols-2 gap-2">
-                  <input type="tel" placeholder="Contact No. 1" className="p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Contact_no} onChange={(e) => setNewDocData({...newDocData, Contact_no: e.target.value})} />
-                  <input type="tel" placeholder="Contact No. 2" className="p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Contact_no2} onChange={(e) => setNewDocData({...newDocData, Contact_no2: e.target.value})} />
-                </div>
-                <input type="text" placeholder="Social Media / FB Link" className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Social_Acc} onChange={(e) => setNewDocData({...newDocData, Social_Acc: e.target.value})} />
-                <div className="grid grid-cols-2 gap-2">
-                  <input type="text" placeholder="Dental Chapter" className="p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Dental_Chapter} onChange={(e) => setNewDocData({...newDocData, Dental_Chapter: e.target.value})} />
-                  
-                  {/* COMBO BOX FOR CHAPTER STATUS (Auto-complete + Manual Typing) */}
-                  <div className="relative">
-                    <input 
-                      list="chapter-status-options" 
-                      placeholder="Chapter Status" 
-                      className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" 
-                      value={newDocData.Chapter_Status} 
-                      onChange={(e) => setNewDocData({...newDocData, Chapter_Status: e.target.value})} 
-                    />
-                    <datalist id="chapter-status-options">
-                      <option value="active" />
-                      <option value="president" />
-                      <option value="inactive" />
-                      <option value="past president" />
-                      <option value="treasurer" />
-                      <option value="secretary" />
-                    </datalist>
-                  </div>
-                </div>
-                <input type="text" placeholder="Other Chapter Affiliations" className="w-full p-1 text-sm bg-transparent border-b border-yellow-300 outline-none" value={newDocData.Other_Chapter} onChange={(e) => setNewDocData({...newDocData, Other_Chapter: e.target.value})} />
-              </div>
-            </div>
-          )}
-
-          {/* SECTION 3: VISIT ACTIVITY */}
+          {/* VISIT ACTIVITY SECTION */}
           <div className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100 space-y-4">
             <div className="flex items-center justify-between">
               <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Visit Details</label>
               <div className="flex gap-2">
-                <span className={`px-3 py-1 rounded-full text-[10px] font-bold ${dcrDetails.Visit_Type === 'Promote' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500'}`} onClick={() => setDcrDetails({...dcrDetails, Visit_Type: 'Promote'})}>PROMOTE</span>
-                <span className={`px-3 py-1 rounded-full text-[10px] font-bold ${dcrDetails.Visit_Type === 'Deliver' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`} onClick={() => setDcrDetails({...dcrDetails, Visit_Type: 'Deliver'})}>DELIVER</span>
+                <span className={`px-3 py-1 rounded-full text-[10px] font-bold transition-all cursor-pointer ${dcrDetails.Visit_Type === 'Promote' ? 'bg-blue-100 text-blue-700 shadow-sm' : 'bg-gray-100 text-gray-400'}`} onClick={() => setDcrDetails({...dcrDetails, Visit_Type: 'Promote'})}>PROMOTE</span>
+                <span className={`px-3 py-1 rounded-full text-[10px] font-bold transition-all cursor-pointer ${dcrDetails.Visit_Type === 'Deliver' ? 'bg-green-100 text-green-700 shadow-sm' : 'bg-gray-100 text-gray-400'}`} onClick={() => setDcrDetails({...dcrDetails, Visit_Type: 'Deliver'})}>DELIVER</span>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
                <div>
-                  <label className="block text-[8px] font-bold text-gray-400 mb-1">VISIT TYPE</label>
-                  <select className="w-full p-1 text-xs border-b border-gray-100 outline-none" value={dcrDetails.Visit_Type} onChange={(e) => setDcrDetails({...dcrDetails, Visit_Type: e.target.value})}>
+                  <label className="block text-[8px] font-bold text-gray-400 mb-1 uppercase">VISIT TYPE</label>
+                  <select className="w-full p-2 text-xs bg-gray-50 rounded-xl border-none outline-none font-bold" value={dcrDetails.Visit_Type} onChange={(e) => setDcrDetails({...dcrDetails, Visit_Type: e.target.value})}>
                     <option value="Promote">Promote</option>
                     <option value="Deliver">Deliver</option>
                     <option value="Check Stocks">Check Stocks</option>
@@ -487,59 +523,58 @@
                   </select>
                </div>
                <div>
-                  <label className="block text-[8px] font-bold text-gray-400 mb-1">SAMPLES GIVEN</label>
-                  <input type="text" placeholder="Product" className="w-full p-1 text-xs border-b border-gray-100 outline-none" value={dcrDetails.Product_Samples} onChange={(e) => setDcrDetails({...dcrDetails, Product_Samples: e.target.value})} />
+                  <label className="block text-[8px] font-bold text-gray-400 mb-1 uppercase tracking-tighter">SAMPLES GIVEN</label>
+                  <input type="text" placeholder="Product name" className="w-full p-2 text-xs bg-gray-50 rounded-xl border-none outline-none font-bold" value={dcrDetails.Product_Samples} onChange={(e) => setDcrDetails({...dcrDetails, Product_Samples: e.target.value})} />
                </div>
             </div>
             <div className="flex items-center justify-between pt-2">
-              <span className="text-xs font-bold text-gray-600">Quantity</span>
+              <span className="text-xs font-bold text-gray-600 uppercase tracking-tight">Quantity</span>
               <div className="flex items-center gap-4">
-                <button type="button" onClick={() => setDcrDetails({...dcrDetails, QTY: Math.max(0, dcrDetails.QTY - 1)})} className="w-8 h-8 rounded-full bg-gray-100 font-bold active:scale-90">-</button>
-                <span className="font-bold text-lg">{dcrDetails.QTY}</span>
-                <button type="button" onClick={() => setDcrDetails({...dcrDetails, QTY: dcrDetails.QTY + 1})} className="w-8 h-8 rounded-full bg-gray-100 font-bold active:scale-90">+</button>
+                <button type="button" onClick={() => setDcrDetails({...dcrDetails, QTY: Math.max(0, dcrDetails.QTY - 1)})} className="w-10 h-10 rounded-full bg-gray-100 font-black text-lg active:scale-90 transition-transform">-</button>
+                <span className="font-black text-xl text-blue-600 min-w-[20px] text-center">{dcrDetails.QTY}</span>
+                <button type="button" onClick={() => setDcrDetails({...dcrDetails, QTY: dcrDetails.QTY + 1})} className="w-10 h-10 rounded-full bg-gray-100 font-black text-lg active:scale-90 transition-transform">+</button>
               </div>
             </div>
           </div>
 
-          {/* SECTION 4: TRANSPORTATION (WER) */}
+          {/* TRANSPORTATION SECTION (WER) */}
           <div className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100 space-y-4">
             <div className="flex items-center justify-between">
               <label className="text-[10px] font-black text-orange-400 uppercase tracking-widest">Transport (WER)</label>
               <div className="flex gap-2">
                 {visitHistory && (
-                   <button type="button" onClick={useHistory} className="text-[9px] font-bold text-green-600 bg-green-50 px-2 py-1 rounded-full border border-green-100 italic">✨ USE LAST PATTERN</button>
+                   <button type="button" onClick={useHistory} className="text-[9px] font-bold text-green-600 bg-green-50 px-3 py-1 rounded-full border border-green-100 italic">✨ USE PATTERN</button>
                 )}
-                <button type="button" onClick={handleAddTrip} className="text-[10px] font-bold text-blue-600">+ ADD FROM</button>
+                <button type="button" onClick={handleAddTrip} className="text-[10px] font-bold text-blue-600 uppercase tracking-tight">+ ADD FROM</button>
               </div>
             </div>
 
             {trips.map((trip, tIdx) => (
-              <div key={trip.id} className="p-4 bg-gray-50 rounded-2xl border border-gray-100 space-y-3 relative">
+              <div key={trip.id} className="p-4 bg-gray-50 rounded-[2rem] border border-gray-100 space-y-4 relative overflow-hidden">
                 {trips.length > 1 && (
-                  <button type="button" onClick={() => setTrips(trips.filter(t => t.id !== trip.id))} className="absolute top-2 right-2 text-red-300 text-xs font-bold">REMOVE</button>
+                  <button type="button" onClick={() => setTrips(trips.filter(t => t.id !== trip.id))} className="absolute top-4 right-4 text-red-400 text-[10px] font-black uppercase tracking-tighter">✕</button>
                 )}
-                
                 <div className="space-y-1">
-                  <label className="text-[8px] font-bold text-gray-400 uppercase">FROM LOCATION</label>
+                  <label className="text-[8px] font-black text-gray-400 uppercase ml-2 tracking-widest">FROM LOCATION</label>
                   <input 
                     type="text" 
-                    placeholder="Starting point (e.g. Home, Last Clinic)" 
-                    className="w-full p-1 text-xs bg-transparent border-b border-gray-200 outline-none focus:border-orange-300" 
+                    placeholder="Starting point..." 
+                    className="w-full p-3 text-sm bg-white rounded-2xl shadow-sm border-none outline-none font-bold" 
                     value={trip.fromLocation} 
                     onChange={(e) => updateTrip(trip.id, 'fromLocation', e.target.value)}
                   />
                   {lastVisit && trip.fromLocation === '' && (
-                    <button type="button" onClick={() => updateTrip(trip.id, 'fromLocation', lastVisit.Clinic_Name)} className="text-[9px] text-blue-400 italic">Suggest: {lastVisit.Clinic_Name}</button>
+                    <button type="button" onClick={() => updateTrip(trip.id, 'fromLocation', lastVisit.Clinic_Name)} className="text-[9px] text-blue-400 font-bold italic ml-2">Suggest: {lastVisit.Clinic_Name}</button>
                   )}
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-3 px-1">
                   {trip.vehicles.map((v, vIdx) => (
-                    <div key={v.id} className="grid grid-cols-12 gap-2 items-end">
-                      <div className="col-span-1 text-[10px] font-bold text-gray-300">{vIdx + 1}</div>
-                      <div className="col-span-5">
+                    <div key={v.id} className="grid grid-cols-12 gap-3 items-end bg-white/50 p-2 rounded-2xl">
+                      <div className="col-span-1 text-[10px] font-black text-gray-300">{vIdx + 1}</div>
+                      <div className="col-span-6">
                          <select 
-                           className="w-full p-1 text-[11px] bg-transparent border-b border-gray-200 outline-none" 
+                           className="w-full p-2 text-[11px] bg-white rounded-xl border-none outline-none font-bold shadow-sm" 
                            value={v.mode} 
                            onChange={(e) => updateVehicle(trip.id, v.id, 'mode', e.target.value)}
                          >
@@ -549,48 +584,29 @@
                          </select>
                       </div>
                       <div className="col-span-3">
-                         <div className="text-[8px] text-gray-400 leading-none mb-1">PRICE</div>
+                         <div className="text-[8px] text-gray-400 font-black uppercase mb-1 ml-1">PRICE</div>
                          <input 
                            type="number" 
-                           placeholder="₱" 
-                           className="w-full p-1 text-xs font-bold border-b border-gray-200 outline-none text-orange-600" 
+                           className="w-full p-2 text-[11px] font-black bg-white rounded-xl border-none outline-none text-orange-600 shadow-sm" 
                            value={v.amount} 
                            onChange={(e) => updateVehicle(trip.id, v.id, 'amount', parseFloat(e.target.value) || 0)} 
                          />
                       </div>
-                      <div className="col-span-2">
-                         <div className="text-[8px] text-gray-300 leading-none mb-1">SYSTEM</div>
-                         <div className="text-[10px] font-mono text-gray-400">₱{v.systemPrice.toFixed(0)}</div>
+                      <div className="col-span-2 text-right">
+                         <div className="text-[7px] text-gray-300 font-black uppercase mb-1 mr-1">SYS</div>
+                         <div className="text-[10px] font-mono font-black text-gray-400">₱{v.systemPrice.toFixed(0)}</div>
                       </div>
-                      {trip.vehicles.length > 1 && (
-                        <button type="button" onClick={() => {
-                          const updatedTrips = trips.map(t => {
-                            if (t.id === trip.id) {
-                              return { ...t, vehicles: t.vehicles.filter(veh => veh.id !== v.id) };
-                            }
-                            return t;
-                          });
-                          setTrips(updatedTrips);
-                        }} className="col-span-1 text-red-200 text-xs">×</button>
-                      )}
                     </div>
                   ))}
-                  <button type="button" onClick={() => handleAddVehicle(trip.id)} className="text-[8px] font-bold text-blue-400 uppercase tracking-tighter">+ Add Vehicle</button>
+                  <button type="button" onClick={() => handleAddVehicle(trip.id)} className="text-[9px] font-black text-blue-500 uppercase tracking-tight ml-2">+ Add Vehicle</button>
                 </div>
               </div>
             ))}
-            
-            {visitHistory && trips.length === 0 && (
-              <div className="text-center p-4 border-2 border-dashed border-gray-100 rounded-3xl">
-                <p className="text-[10px] text-gray-400 italic mb-2">No transport logged yet.</p>
-                <button type="button" onClick={useHistory} className="text-[10px] font-bold text-blue-500 uppercase">Use Last Visit Pattern</button>
-              </div>
-            )}
           </div>
 
-          <div className="fixed bottom-6 left-0 right-0 px-6">
-            <button type="submit" disabled={loading || (!selectedDoc && searchTerm.length === 0)} className={`w-full p-4 rounded-3xl text-white font-bold shadow-xl transition-all ${loading ? 'bg-gray-400' : 'bg-blue-700 active:scale-95'}`}>
-              {loading ? 'SYNCING DATA...' : 'FINISH CALL & LOG TRANSPORT'}
+          <div className="fixed bottom-6 left-0 right-0 px-6 z-40">
+            <button type="submit" disabled={loading || !selectedDoc} className={`w-full p-5 rounded-[2rem] text-white font-black shadow-2xl transition-all uppercase tracking-widest text-sm ${loading ? 'bg-gray-400' : 'bg-blue-700 active:scale-95'}`}>
+              {loading ? 'SYNCING DATA...' : 'SUBMIT REPORT'}
             </button>
           </div>
         </form>
@@ -598,3 +614,4 @@
     );
   }
 </script>
+<!-- [DCR MODULE END] -->

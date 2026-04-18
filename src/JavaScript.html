@@ -1,23 +1,29 @@
 <script type="text/babel">
   const { useState, useEffect } = React;
 
-  const menuItems = [
-    { id: 1, label: 'DCR', icon: '📋' },
-    { id: 2, label: 'Doctors Master list', icon: '👩‍⚕️' },
-    { id: 3, label: 'Sales Order', icon: '🛒' },
-    { id: 4, label: 'Forecasting', icon: '📈' },
-    { id: 5, label: 'Bundle Deals', icon: '🎁' },
-    { id: 6, label: 'SO Monitoring', icon: '🧐' },
-    { id: 7, label: 'Pr Monitoring', icon: '🔍' },
-    { id: 8, label: 'Collection Transmittal', icon: '💰' },
-    { id: 9, label: 'Tie-up', icon: '🤝' },
-    { id: 10, label: 'Collected Sales', icon: '📊' },
-    { id: 11, label: 'Incentive Claim', icon: '🏆' },
-    { id: 12, label: 'Attendance', icon: '⏰' }
-  ];
+  /**
+   * REUSABLE TOAST COMPONENT
+   */
+  function Toast({ message, type, onClose }) {
+    useEffect(() => {
+      const timer = setTimeout(onClose, 3000);
+      return () => clearTimeout(timer);
+    }, [onClose]);
+
+    return (
+      <div className="toast-container">
+        <div className="toast-pill animate-slide-down">
+          <span className="text-xl">{type === 'success' ? '✅' : '✨'}</span>
+          <span className="text-sm font-black tracking-tight text-themed-primary">{message}</span>
+        </div>
+      </div>
+    );
+  }
 
   function App() {
+    // --- STATE MANAGEMENT ---
     const [view, setView] = useState('home');
+    const [toast, setToast] = useState(null);
     const [dash, setDash] = useState({ 
       area: '...', 
       forecast: 0, 
@@ -25,77 +31,43 @@
       userEmail: ''
     });
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
 
+    // --- INITIALIZATION ---
     useEffect(() => {
       google.script.run
         .withSuccessHandler((data) => {
-          if (data && !data.error) {
-            setDash(data);
-          } else {
-            setError(data?.error || 'Failed to fetch dashboard data');
-          }
-          setLoading(false);
-        })
-        .withFailureHandler((err) => {
-          setError(err.message);
+          setDash(data);
           setLoading(false);
         })
         .getDashboardData();
     }, []);
 
-    // Module Switcher with Error Isolation
-    const renderContent = () => {
-      try {
-        if (view === 'dcr') {
-          if (typeof DCRForm === 'undefined') throw new Error('DCR Module not loaded');
-          return <DCRForm onBack={() => setView('home')} />;
-        }
-
-        // Default: Home Module
-        if (typeof Home === 'undefined') throw new Error('Home Module not loaded');
-        return (
-          <Home 
-            dash={dash} 
-            loading={loading} 
-            setView={setView} 
-            menuItems={menuItems} 
-          />
-        );
-      } catch (err) {
-        return (
-          <div className="p-10 text-center">
-            <div className="text-4xl mb-4">🩹</div>
-            <h2 className="text-xl font-bold text-red-600">Module Error</h2>
-            <p className="text-sm text-gray-500 mt-2">{err.message}</p>
-            <button 
-              onClick={() => setView('home')} 
-              className="mt-6 bg-blue-600 text-white px-6 py-2 rounded-2xl font-bold"
-            >
-              Back to Safety
-            </button>
-          </div>
-        );
-      }
+    const showToast = (message, type = 'success') => {
+      setToast({ message, type });
     };
 
-    if (error) {
-      return (
-        <div className="min-h-screen flex items-center justify-center p-6 bg-red-50">
-          <div className="bg-white p-8 rounded-3xl shadow-xl border border-red-100 text-center max-w-xs">
-            <span className="text-4xl">🔌</span>
-            <h2 className="text-lg font-black text-red-600 mt-4 uppercase tracking-tight">System Offline</h2>
-            <p className="text-xs text-gray-500 mt-2 leading-relaxed">{error}</p>
-            <button onClick={() => window.location.reload()} className="w-full mt-6 bg-red-600 text-white py-3 rounded-2xl font-bold shadow-lg shadow-red-100">RETRY CONNECTION</button>
-          </div>
-        </div>
-      );
+    // --- VIEW ROUTING ---
+    if (view === 'dcr') {
+      return <DCRForm onBack={() => setView('home')} showToast={showToast} />;
     }
 
     return (
-      <main className="animate-in fade-in duration-700">
-        {renderContent()}
-      </main>
+      <>
+        {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+        
+        <HomeDashboard 
+          dash={dash} 
+          loading={loading} 
+          onMenuClick={(menuId) => {
+            if (menuId === 'dcr') {
+              setView('dcr');
+            } else {
+              // Gamit ang Toast sa halip na alert()
+              showToast(`${menuId.toUpperCase()} module coming soon!`, 'info');
+            }
+          }} 
+        />
+      </>
     );
   }
 
